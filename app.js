@@ -1,0 +1,531 @@
+/* Relatório de Ordem de Serviço — Fiscalização de trânsito / SC-405 */
+
+const TIPOS = [
+  {
+    id: "fiscalizacao-transito",
+    nome: "Fiscalização de trânsito",
+    local: "Rodovia SC-405, Florianópolis/SC"
+  },
+  {
+    id: "fiscalizacao-velocidade",
+    nome: "Fiscalização de velocidade (radar)",
+    local: "Rodovia SC-405"
+  },
+  {
+    id: "reversao-sc405",
+    nome: "Reversão da pista SC-405",
+    local: "Rodovia SC-405 — trecho com pista reversível"
+  },
+  {
+    id: "ponte-fechamento-manutencao",
+    nome: "Ponte Hercílio Luz — fechamento (manutenção)",
+    local: ""
+  },
+  {
+    id: "ponte-fechamento-pedestres",
+    nome: "Ponte Hercílio Luz — fechamento (pedestres)",
+    local: ""
+  },
+  {
+    id: "ponte-abertura",
+    nome: "Ponte Hercílio Luz — abertura (trânsito de veículos)",
+    local: ""
+  },
+  {
+    id: "ronda-aeroporto",
+    nome: "Ronda na rodovia de acesso ao aeroporto (SC-A401A)",
+    local: "Rodovia de acesso ao aeroporto (SC-A401A) — Florianópolis/SC",
+    obs:
+      "Ronda na rodovia de acesso ao aeroporto (SC-A401A), com foco em veículos estacionados de forma irregular no acostamento."
+  },
+  {
+    id: "ponto-p115",
+    nome: "P115 — Rua Laura Duarte dos Prazeres (SC-405)",
+    titulo: "P-115",
+    local: "Rodovia SC-405, em frente à Rua Laura Duarte dos Prazeres",
+    obs:
+      "Monitoramento e fiscalização de conversão à esquerda proibida no acesso da Rua Laura Duarte dos Prazeres para a SC-405 (placa R-4a / Art. 207 do CTB)."
+  }
+];
+
+/* Sentido por tipo de ordem de serviço. */
+const SENTIDOS = {
+  "fiscalizacao-velocidade": ["Bairro → Centro", "Centro → Bairro"],
+      "reversao-sc405": [
+      "Duas Pistas liberada sentido Centro",
+      "Duas Pistas liberada sentido Bairro"
+    ]
+};
+
+/* KM fixo da reversão da pista, conforme o sentido liberado. */
+const KM_POR_SENTIDO = {
+  "reversao-sc405": {
+    "Duas Pistas liberada sentido Centro": "2,750",
+    "Duas Pistas liberada sentido Bairro": "0,100"
+  }
+};
+
+/* Agrupamento do dropdown de tipos. */
+const GRUPOS = {
+  "fiscalizacao-transito": "Fiscalização",
+  "fiscalizacao-velocidade": "Fiscalização",
+  "ronda-aeroporto": "Fiscalização",
+  "ponto-p115": "Fiscalização",
+  "reversao-sc405": "Operação de pista",
+  "ponte-fechamento-manutencao": "Ponte Hercílio Luz",
+  "ponte-fechamento-pedestres": "Ponte Hercílio Luz",
+  "ponte-abertura": "Ponte Hercílio Luz"
+};
+
+const $ = (id) => document.getElementById(id);
+
+const el = {
+  form: $("form"),
+  titulo: $("titulo"),
+  tituloNegrito: $("titulo-negrito"),
+  data: $("data"),
+  hora: $("hora"),
+  incluirDataHora: $("incluir-data-hora"),
+  viatura: $("viatura"),
+  km: $("km"),
+  tipo: $("tipo"),
+  sentido: $("sentido"),
+  campoSentido: $("campo-sentido"),
+  rowLocal: $("row-local"),
+  local: $("local"),
+  observacao: $("observacao"),
+  fotos: $("fotos"),
+  dropzone: $("dropzone"),
+  lista: $("fotos-lista"),
+  vazio: $("fotos-vazio"),
+  relatorio: $("relatorio"),
+  btnGerar: $("btn-gerar"),
+  btnWhats: $("btn-whatsapp"),
+  btnLimpar: $("btn-limpar"),
+  btnImprimirTopo: $("btn-imprimir-topo")
+};
+
+let fotos = [];
+let localEditado = false;
+
+/* ---------- utilidades ---------- */
+
+const esc = (s) =>
+  String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+const dataBR = (iso) => {
+  if (!iso) return "";
+  const p = iso.split("-");
+  if (p.length !== 3) return iso;
+  return `${p[2]}/${p[1]}/${p[0]}`;
+};
+
+const agora = () => {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return {
+    data: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    hora: `${pad(d.getHours())}:${pad(d.getMinutes())}`
+  };
+};
+
+/* KM: no máximo 99,000 e sempre 3 casas depois da vírgula. */
+const formatarKm = (valor, completar) => {
+  const limpo = String(valor == null ? "" : valor).replace(/[^\d,]/g, "");
+  const temVirgula = limpo.includes(",");
+  const partes = limpo.split(",");
+  let inteiro = (partes[0] || "").replace(/^0+(?=\d)/, "");
+  let decimal = partes.slice(1).join("").slice(0, 3);
+
+  if (!inteiro && !decimal) return "";
+  if (Number(inteiro || 0) > 99 || (!temVirgula && inteiro.length > 2)) {
+    return "99,000";
+  }
+  if (inteiro === "99") decimal = "000";
+
+  if (completar) decimal = (decimal + "000").slice(0, 3);
+  if (!inteiro) inteiro = "0";
+  if (decimal) return `${inteiro},${decimal}`;
+  return temVirgula && !completar ? `${inteiro},` : inteiro;
+};
+
+const kmAtual = () => formatarKm(el.km.value, true);
+
+const tipoAtual = () => TIPOS.find((t) => t.id === el.tipo.value) || TIPOS[0];
+
+const sentidosDoTipo = () => SENTIDOS[tipoAtual().id] || null;
+
+const sentidoAtual = () => (sentidosDoTipo() ? el.sentido.value : "");
+
+const tituloTexto = () =>
+  (el.titulo.value.trim() || tipoAtual().titulo || tipoAtual().nome).toUpperCase();
+
+/* Local do tipo, com o KM no lugar do marcador {km}. */
+const localDoTipo = (t) =>
+  t.local.replace(/\{km\}/g, kmAtual() || "XX,XXX");
+
+/* Viatura sempre com o prefixo PM-. */
+const formatarViatura = (valor) => {
+  const limpo = String(valor || "")
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .replace(/^PM/, "");
+  return limpo ? `PM-${limpo}` : "";
+};
+
+const viaturaTexto = () => {
+  const v = formatarViatura(el.viatura.value);
+  return v || "Não informada";
+};
+
+/* ---------- inicialização ---------- */
+
+function preencherTipos() {
+  const grupos = [];
+  TIPOS.forEach((t) => {
+    const nome = GRUPOS[t.id] || "Outros";
+    let grupo = grupos.find((g) => g.nome === nome);
+    if (!grupo) {
+      grupo = { nome, itens: [] };
+      grupos.push(grupo);
+    }
+    grupo.itens.push(t);
+  });
+
+  el.tipo.innerHTML = grupos
+    .map(
+      (g) =>
+        `<optgroup label="${esc(g.nome)}">` +
+        g.itens
+          .map((t) => `<option value="${t.id}">${esc(t.nome)}</option>`)
+          .join("") +
+        `</optgroup>`
+    )
+    .join("");
+}
+
+function iniciar() {
+  preencherTipos();
+
+  const a = agora();
+  el.data.value = a.data;
+  el.hora.value = a.hora;
+
+  aplicarTipo(true);
+}
+
+function preencherSentidos() {
+  const sentidos = sentidosDoTipo();
+  if (!sentidos) return;
+  el.sentido.innerHTML = sentidos
+    .map((s) => `<option value="${esc(s)}">${esc(s)}</option>`)
+    .join("");
+}
+
+/* Na reversão da pista, o KM vem do sentido escolhido. */
+function aplicarKmDoSentido() {
+  const mapa = KM_POR_SENTIDO[tipoAtual().id];
+  if (!mapa) return;
+  const km = mapa[el.sentido.value];
+  if (km) el.km.value = formatarKm(km, true);
+}
+
+function aplicarTipo() {
+  const t = tipoAtual();
+  el.observacao.value = t.obs || "";
+  localEditado = false;
+  const comSentido = !!sentidosDoTipo();
+  if (comSentido) {
+    preencherSentidos();
+    aplicarKmDoSentido();
+  }
+  el.local.value = localDoTipo(t);
+  el.campoSentido.hidden = !comSentido;
+  el.rowLocal.classList.toggle("com-sentido", comSentido);
+  el.relatorio.hidden = true;
+}
+
+/* Título sempre em caixa alta, mantendo o cursor no lugar. */
+function normalizarTitulo() {
+  const pos = el.titulo.selectionStart;
+  const alto = el.titulo.value.toUpperCase();
+  if (alto !== el.titulo.value) {
+    el.titulo.value = alto;
+    try {
+      el.titulo.setSelectionRange(pos, pos);
+    } catch (e) {
+      /* alguns navegadores recusam com o campo sem foco */
+    }
+  }
+  el.relatorio.hidden = true;
+}
+
+/* ---------- fotos ---------- */
+
+function adicionarFotos(files) {
+  const lista = Array.from(files || []).filter((f) => f.type.startsWith("image/"));
+  if (!lista.length) return;
+
+  lista.forEach((file) => {
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      fotos.push({
+        id: `f${Date.now()}${Math.random().toString(16).slice(2)}`,
+        nome: file.name,
+        src: leitor.result
+      });
+      renderFotos();
+    };
+    leitor.readAsDataURL(file);
+  });
+  el.relatorio.hidden = true;
+}
+
+function renderFotos() {
+  el.lista.innerHTML = "";
+  fotos.forEach((f, i) => {
+    const fig = document.createElement("figure");
+    fig.className = "foto";
+
+    const img = document.createElement("img");
+    img.src = f.src;
+    img.alt = f.nome;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "remover";
+    btn.title = "Remover foto";
+    btn.setAttribute("aria-label", `Remover foto ${i + 1}`);
+    btn.textContent = "×";
+    btn.addEventListener("click", () => {
+      fotos = fotos.filter((x) => x.id !== f.id);
+      renderFotos();
+    });
+
+    const cap = document.createElement("figcaption");
+    cap.textContent = `Foto ${i + 1}`;
+
+    fig.append(img, btn, cap);
+    el.lista.appendChild(fig);
+  });
+
+  el.vazio.hidden = fotos.length > 0;
+}
+
+/* ---------- relatório ---------- */
+
+function gerarRelatorio(ev) {
+  if (ev) ev.preventDefault();
+
+  const t = tipoAtual();
+  const titulo = tituloTexto();
+  const local = el.local.value.trim() || t.local;
+  const viatura = viaturaTexto();
+  const km = kmAtual();
+  const sentido = sentidoAtual();
+  const observacao = el.observacao.value.trim();
+  const negrito = el.tituloNegrito.checked;
+  const geradoEm = new Date().toLocaleString("pt-BR");
+  const kmNoLocal = !!km && local.includes(km);
+
+  const galeria = fotos.length
+    ? `<h3>Registro fotográfico (${fotos.length})</h3>
+       <div class="galeria">
+         ${fotos
+           .map(
+             (f, i) =>
+               `<figure><img src="${f.src}" alt="${esc(f.nome)}" /><figcaption>Foto ${i + 1}</figcaption></figure>`
+           )
+           .join("")}
+       </div>`
+    : `<h3>Registro fotográfico</h3><p class="hint">Nenhuma foto anexada.</p>`;
+
+  el.relatorio.innerHTML = `
+    <div class="report-head">
+      <div>
+        <h2 class="report-title ${negrito ? "titulo-forte" : "titulo-leve"}">${esc(titulo)}</h2>
+        <p class="sub">${esc(t.nome)}</p>
+      </div>
+    </div>
+
+    <dl class="meta">
+      <div><dt>Data</dt><dd>${esc(dataBR(el.data.value)) || "—"}</dd></div>
+      ${el.hora.value ? `<div><dt>Hora de início</dt><dd>${esc(el.hora.value)}</dd></div>` : ""}
+      <div><dt>Viatura</dt><dd>${esc(viatura)}</dd></div>
+      ${km && !kmNoLocal ? `<div><dt>Km</dt><dd>${esc(km)}</dd></div>` : ""}
+      ${sentido ? `<div><dt>Sentido</dt><dd>${esc(sentido)}</dd></div>` : ""}
+      ${local ? `<div><dt>Local</dt><dd>${esc(local)}</dd></div>` : ""}
+    </dl>
+
+    ${observacao ? `<h3>Observação</h3><div class="body">${esc(observacao)}</div>` : ""}
+
+    ${galeria}
+
+    <div class="assinatura">
+      <div>${esc(viatura)}<br />Viatura / equipe de fiscalização</div>
+      <div>Supervisão / coordenação</div>
+    </div>
+
+    <p class="report-foot">Documento gerado em ${esc(geradoEm)}.</p>
+  `;
+
+  el.relatorio.hidden = false;
+  el.relatorio.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ---------- compartilhar ---------- */
+
+function mensagemWhatsApp() {
+  const t = tipoAtual();
+  const titulo = tituloTexto();
+  const cabecalho = el.tituloNegrito.checked ? `*${titulo}*` : titulo;
+  const local = el.local.value.trim() || localDoTipo(t);
+  const km = kmAtual();
+  const sentido = sentidoAtual();
+  const observacao = el.observacao.value.trim();
+  const kmNoLocal = !!km && local.includes(km);
+
+  const linhas = [cabecalho];
+
+  if (el.incluirDataHora.checked) {
+    linhas.push(`*DATA:* ${dataBR(el.data.value) || "—"}`);
+    if (el.hora.value) linhas.push(`*HORA:* ${el.hora.value}`);
+  }
+
+  linhas.push(`*VIATURA:* ${viaturaTexto()}`);
+
+  if (km && !kmNoLocal) linhas.push(`*KM:* ${km}`);
+  if (sentido) linhas.push(`*SENTIDO:* ${sentido}`);
+  if (local) linhas.push(`*LOCAL:* ${local}`);
+
+  if (observacao) linhas.push(`*OBSERVAÇÃO:* ${observacao}`);
+
+  return linhas.join("\n");
+}
+
+async function compartilhar() {
+  const texto = mensagemWhatsApp();
+
+  // No celular, tenta enviar texto e fotos juntos pelo menu de compartilhar.
+  if (fotos.length && navigator.canShare) {
+    try {
+      const arquivos = await Promise.all(
+        fotos.map(async (f, i) => {
+          const blob = await (await fetch(f.src)).blob();
+          const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+          return new File([blob], `foto-${i + 1}.${ext}`, { type: blob.type });
+        })
+      );
+      if (navigator.canShare({ files: arquivos })) {
+        await navigator.share({ text: texto, files: arquivos });
+        return;
+      }
+    } catch (e) {
+      /* segue para o link do WhatsApp */
+    }
+  }
+
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank");
+}
+
+function limparTudo() {
+  el.form.reset();
+  const a = agora();
+  el.data.value = a.data;
+  el.hora.value = a.hora;
+  el.tituloNegrito.checked = true;
+  el.incluirDataHora.checked = true;
+  localEditado = false;
+  fotos = [];
+  aplicarTipo(true);
+  renderFotos();
+  el.relatorio.hidden = true;
+  el.relatorio.innerHTML = "";
+}
+
+/* ---------- eventos ---------- */
+
+el.tipo.addEventListener("change", aplicarTipo);
+
+el.sentido.addEventListener("change", () => {
+  aplicarKmDoSentido();
+  if (!localEditado) el.local.value = localDoTipo(tipoAtual());
+  el.relatorio.hidden = true;
+});
+
+function atualizarLocalComKm() {
+  if (!localEditado) el.local.value = localDoTipo(tipoAtual());
+}
+
+el.km.addEventListener("input", () => {
+  const formatado = formatarKm(el.km.value, false);
+  if (formatado !== el.km.value) el.km.value = formatado;
+  atualizarLocalComKm();
+  el.relatorio.hidden = true;
+});
+el.km.addEventListener("blur", () => {
+  el.km.value = formatarKm(el.km.value, true);
+  atualizarLocalComKm();
+});
+
+el.local.addEventListener("input", () => {
+  localEditado = true;
+});
+
+el.viatura.addEventListener("input", () => {
+  const formatado = formatarViatura(el.viatura.value);
+  if (formatado !== el.viatura.value) {
+    el.viatura.value = formatado;
+    try {
+      el.viatura.setSelectionRange(formatado.length, formatado.length);
+    } catch (e) {
+      /* campo sem foco em alguns navegadores */
+    }
+  }
+  el.relatorio.hidden = true;
+});
+
+el.titulo.addEventListener("input", normalizarTitulo);
+el.tituloNegrito.addEventListener("change", () => {
+  el.relatorio.hidden = true;
+});
+
+["local", "data", "hora", "viatura", "sentido"].forEach((k) => {
+  el[k].addEventListener("input", () => {
+    el.relatorio.hidden = true;
+  });
+  el[k].addEventListener("change", () => {
+    el.relatorio.hidden = true;
+  });
+});
+
+el.fotos.addEventListener("change", (e) => {
+  adicionarFotos(e.target.files);
+  e.target.value = "";
+});
+
+el.dropzone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  el.dropzone.classList.add("over");
+});
+el.dropzone.addEventListener("dragleave", () => el.dropzone.classList.remove("over"));
+el.dropzone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  el.dropzone.classList.remove("over");
+  adicionarFotos(e.dataTransfer.files);
+});
+
+el.form.addEventListener("submit", gerarRelatorio);
+el.btnWhats.addEventListener("click", compartilhar);
+el.btnLimpar.addEventListener("click", limparTudo);
+el.btnImprimirTopo.addEventListener("click", () => {
+  if (el.relatorio.hidden) gerarRelatorio();
+  window.print();
+});
+
+renderFotos();
+iniciar();
