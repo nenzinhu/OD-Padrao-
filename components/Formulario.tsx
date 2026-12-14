@@ -117,7 +117,7 @@ export default function Formulario() {
       data,
       hora,
       viatura: viaturaTexto,
-      km,
+      km: formatarKm(km, true),
       sentido: tipo.sentidos ? sentido : "",
       sinistro: tipo.gravidades ? gravidade : "",
       local: local.trim(),
@@ -300,7 +300,10 @@ export default function Formulario() {
                   type="text"
                   inputMode="decimal"
                   value={km}
-                  onChange={(ev) => setKm(formatarKm(ev.target.value, false))}
+                  onChange={(ev) => {
+                    setKm(ev.target.value.replace(/[^\d.,]/g, ""));
+                    setRelatorio(null);
+                  }}
                   onBlur={(ev) => setKm(formatarKm(ev.target.value, true))}
                   placeholder="12,500"
                   autoComplete="off"
@@ -341,8 +344,9 @@ export default function Formulario() {
             </div>
 
             <p className="dica">
-              KM: máximo 99,000, sempre 3 casas após a vírgula. O sentido aparece na fiscalização
-              de velocidade e na reversão da pista. A hora é opcional em todos os tipos.
+              KM: máximo 99,000, sempre 3 casas após a vírgula; aceite ponto ou vírgula como
+              decimal (12.500 = 12,500). O sentido aparece na fiscalização de velocidade e na
+              reversão da pista. A hora é opcional em todos os tipos.
             </p>
           </section>
 
