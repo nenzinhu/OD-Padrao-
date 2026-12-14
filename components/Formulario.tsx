@@ -2,7 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { GRUPOS, TIPOS, type DadosRelatorio, type Foto, type TipoOrdem } from "@/lib/tipos";
+import {
+  GRUPOS,
+  GRUPOS_RODOVIAS,
+  RODOVIAS,
+  TIPOS,
+  type DadosRelatorio,
+  type Foto,
+  type TipoOrdem
+} from "@/lib/tipos";
 import { agora, dataBR, formatarKm, formatarViatura } from "@/lib/formato";
 import { montarMensagem } from "@/lib/whatsapp";
 import Relatorio from "./Relatorio";
@@ -25,6 +33,8 @@ export default function Formulario() {
   const [viatura, setViatura] = useState("");
   const [km, setKm] = useState("");
   const [sentido, setSentido] = useState("");
+  const [gravidade, setGravidade] = useState("");
+  const [rodoviaId, setRodoviaId] = useState(TIPO_INICIAL.rodovia ?? "SC-405");
   const [local, setLocal] = useState(TIPO_INICIAL.local);
   const [observacao, setObservacao] = useState(TIPO_INICIAL.obs ?? "");
   const [fotos, setFotos] = useState<Foto[]>([]);
@@ -57,9 +67,18 @@ export default function Formulario() {
     setObservacao(novo.obs ?? "");
     const primeiroSentido = novo.sentidos?.[0] ?? "";
     setSentido(primeiroSentido);
+    setGravidade(novo.gravidades?.[0] ?? "");
+    setRodoviaId(novo.rodovia ?? "SC-405");
     if (novo.kmPorSentido) {
       setKm(formatarKm(novo.kmPorSentido[primeiroSentido] ?? "", true));
     }
+    setRelatorio(null);
+  }
+
+  function trocarRodovia(id: string) {
+    setRodoviaId(id);
+    const rodovia = RODOVIAS.find((r) => r.id === id);
+    if (rodovia) setLocal(rodovia.local);
     setRelatorio(null);
   }
 
@@ -96,6 +115,7 @@ export default function Formulario() {
       viatura: viaturaTexto,
       km,
       sentido: tipo.sentidos ? sentido : "",
+      sinistro: tipo.gravidades ? gravidade : "",
       local: local.trim(),
       observacao: observacao.trim(),
       geradoEm: new Date().toLocaleString("pt-BR"),
@@ -144,6 +164,8 @@ export default function Formulario() {
     setViatura("");
     setKm("");
     setSentido("");
+    setGravidade("");
+    setRodoviaId(TIPO_INICIAL.rodovia ?? "SC-405");
     setLocal(TIPO_INICIAL.local);
     setObservacao(TIPO_INICIAL.obs ?? "");
     setFotos([]);
@@ -239,7 +261,26 @@ export default function Formulario() {
               </select>
             </label>
 
-            <div className={`row-local${tipo.sentidos ? " com-sentido" : ""}`}>
+            <label className="campo campo-rodovia">
+              <span>Rodovia / acesso</span>
+              <select value={rodoviaId} onChange={(ev) => trocarRodovia(ev.target.value)}>
+                {GRUPOS_RODOVIAS.map((grupo) => (
+                  <optgroup key={grupo} label={grupo}>
+                    {RODOVIAS.filter((r) => r.grupo === grupo).map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.nome}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+
+            <div
+              className={`row-local${
+                tipo.sentidos || tipo.gravidades ? " com-sentido" : ""
+              }`}
+            >
               <label className="campo campo-local">
                 <span>Local / ponto de fiscalização</span>
                 <input
@@ -268,6 +309,24 @@ export default function Formulario() {
                   <span>Sentido</span>
                   <select value={sentido} onChange={(ev) => trocarSentido(ev.target.value)}>
                     {tipo.sentidos.map((opcao) => (
+                      <option key={opcao} value={opcao}>
+                        {opcao}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              {tipo.gravidades ? (
+                <label className="campo">
+                  <span>Sinistro</span>
+                  <select
+                    value={gravidade}
+                    onChange={(ev) => {
+                      setGravidade(ev.target.value);
+                      setRelatorio(null);
+                    }}
+                  >
+                    {tipo.gravidades.map((opcao) => (
                       <option key={opcao} value={opcao}>
                         {opcao}
                       </option>

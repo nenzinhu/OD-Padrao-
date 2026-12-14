@@ -55,6 +55,12 @@ export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
             <dd>{dados.sentido}</dd>
           </div>
         ) : null}
+        {dados.sinistro ? (
+          <div>
+            <dt>Sinistro</dt>
+            <dd>{dados.sinistro}</dd>
+          </div>
+        ) : null}
         {local ? (
           <div className="meta-local">
             <dt>Local</dt>
