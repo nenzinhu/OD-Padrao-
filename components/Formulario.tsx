@@ -211,7 +211,10 @@ export default function Formulario() {
                   className="titulo-input"
                   type="text"
                   value={titulo}
-                  onChange={(ev) => setTitulo(ev.target.value.toUpperCase())}
+                  onChange={(ev) => {
+                    setTitulo(ev.target.value.toUpperCase());
+                    setRelatorio(null);
+                  }}
                   placeholder="EX.: OPERAÇÃO P115 — ACESSO SC-405"
                   autoComplete="off"
                   maxLength={90}
@@ -220,7 +223,10 @@ export default function Formulario() {
                   <input
                     type="checkbox"
                     checked={tituloNegrito}
-                    onChange={(ev) => setTituloNegrito(ev.target.checked)}
+                    onChange={(ev) => {
+                      setTituloNegrito(ev.target.checked);
+                      setRelatorio(null);
+                    }}
                   />
                   <span>Negrito</span>
                 </label>
@@ -230,11 +236,25 @@ export default function Formulario() {
             <div className="grid grid-3">
               <label className="campo">
                 <span>Data</span>
-                <input type="date" value={data} onChange={(ev) => setData(ev.target.value)} />
+                <input
+                  type="date"
+                  value={data}
+                  onChange={(ev) => {
+                    setData(ev.target.value);
+                    setRelatorio(null);
+                  }}
+                />
               </label>
               <label className="campo">
                 <span>Hora de início (opcional)</span>
-                <input type="time" value={hora} onChange={(ev) => setHora(ev.target.value)} />
+                <input
+                  type="time"
+                  value={hora}
+                  onChange={(ev) => {
+                    setHora(ev.target.value);
+                    setRelatorio(null);
+                  }}
+                />
               </label>
               <label className="campo">
                 <span>Viatura</span>
@@ -363,7 +383,10 @@ export default function Formulario() {
               <textarea
                 rows={4}
                 value={observacao}
-                onChange={(ev) => setObservacao(ev.target.value)}
+                onChange={(ev) => {
+                  setObservacao(ev.target.value);
+                  setRelatorio(null);
+                }}
                 placeholder="Opcional. Ex.: 4 abordagens, 2 autos de infração lavrados."
               />
             </label>
