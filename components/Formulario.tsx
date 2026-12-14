@@ -59,6 +59,7 @@ export default function Formulario() {
 
   const tituloTexto = (titulo.trim() || tipo.titulo || tipo.nome).toUpperCase();
   const viaturaTexto = formatarViatura(viatura) || "Não informada";
+  const linkWhatsApp = `https://wa.me/?text=${encodeURIComponent(montarMensagem(montarDados()))}`;
 
   function trocarTipo(id: string) {
     const novo = TIPOS.find((t) => t.id === id) ?? TIPO_INICIAL;
@@ -129,8 +130,7 @@ export default function Formulario() {
   }
 
   async function compartilhar() {
-    const dados = montarDados();
-    const texto = montarMensagem(dados);
+    const texto = montarMensagem(montarDados());
 
     // No celular, envia texto e fotos pelo menu de compartilhar.
     if (fotos.length && typeof navigator !== "undefined" && navigator.canShare) {
@@ -151,7 +151,8 @@ export default function Formulario() {
       }
     }
 
-    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank");
+    // Sem fotos, ou quando o envio de arquivos não funciona, abre o WhatsApp.
+    window.location.href = linkWhatsApp;
   }
 
   function limpar() {
@@ -428,9 +429,20 @@ export default function Formulario() {
             <button type="submit" className="btn btn-primario">
               Gerar relatório
             </button>
-            <button type="button" className="btn btn-zap" onClick={compartilhar}>
+            <a
+              className="btn btn-zap"
+              href={linkWhatsApp}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(ev) => {
+                if (fotos.length) {
+                  ev.preventDefault();
+                  void compartilhar();
+                }
+              }}
+            >
               Enviar no WhatsApp
-            </button>
+            </a>
             <button type="button" className="btn btn-fantasma" onClick={limpar}>
               Limpar tudo
             </button>
