@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PADRAO-OD — Relatório de Ordem de Serviço</title>
+  <meta name="theme-color" content="#14457a" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">OD</span>
+        <div class="brand-txt">
+          <strong>PADRAO-OD</strong>
+          <span>Relatório de Ordem de Serviço — SC-405</span>
+        </div>
+      </div>
+      <button id="btn-imprimir-topo" class="btn btn-ghost btn-small" type="button">Imprimir / PDF</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <form id="form" class="layout no-print" novalidate>
+
+      <section class="card card-id">
+        <h2>Identificação</h2>
+
+        <label class="field">
+          <span>Título do relatório</span>
+          <div class="linha-titulo">
+            <input id="titulo" name="titulo" class="titulo-input" type="text"
+                   placeholder="EX.: OPERAÇÃO P115 — ACESSO SC-405" autocomplete="off" maxlength="90" />
+            <label class="check check-mini" title="Título em negrito no relatório e no WhatsApp">
+              <input id="titulo-negrito" type="checkbox" checked />
+              <span>Negrito</span>
+            </label>
+          </div>
+        </label>
+
+        <div class="grid grid-3">
+          <label class="field">
+            <span>Data</span>
+            <input id="data" name="data" type="date" />
+          </label>
+          <label class="field">
+            <span>Hora de início (opcional)</span>
+            <input id="hora" name="hora" type="time" />
+          </label>
+          <label class="field">
+            <span>Viatura</span>
+            <input id="viatura" name="viatura" type="text" placeholder="1234" autocomplete="off"
+                   maxlength="12" title="O PM- é incluído automaticamente" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Tipo de ordem de serviço</span>
+          <select id="tipo" name="tipo"></select>
+        </label>
+
+        <div class="row-local" id="row-local">
+          <label class="field campo-local">
+            <span>Local / ponto de fiscalização</span>
+            <input id="local" name="local" type="text" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>KM</span>
+            <input id="km" name="km" type="text" inputmode="decimal" placeholder="12,500"
+                   autocomplete="off" maxlength="7" title="Máximo 99,000" />
+          </label>
+          <label class="field" id="campo-sentido" hidden>
+            <span>Sentido</span>
+            <select id="sentido" name="sentido"></select>
+          </label>
+        </div>
+        <p class="hint hint-km">KM: máximo 99,000, sempre 3 casas após a vírgula. O sentido aparece na fiscalização de velocidade e na reversão da pista. A hora é opcional em todos os tipos.</p>
+      </section>
+
+      <section class="card card-texto">
+        <h2>Observação</h2>
+        <label class="field">
+          <span class="sr-only">Observação (opcional)</span>
+          <textarea id="observacao" name="observacao" rows="4"
+                    placeholder="Opcional. Ex.: 4 abordagens, 2 autos de infração lavrados."></textarea>
+        </label>
+        <p class="hint vazio">Opcional. Se ficar vazio, não aparece no relatório nem no WhatsApp.</p>
+      </section>
+
+      <section class="card card-fotos">
+        <h2>Anexar fotos</h2>
+        <label class="dropzone" id="dropzone" for="fotos">
+          <input id="fotos" type="file" accept="image/*" multiple hidden />
+          <strong>Toque ou arraste as fotos</strong>
+          <span>JPG, PNG ou WebP. No celular abre a câmera.</span>
+        </label>
+        <div id="fotos-lista" class="fotos"></div>
+        <p id="fotos-vazio" class="hint vazio">Nenhuma foto anexada.</p>
+      </section>
+
+      <label class="check opcao-envio" title="Se marcar, a data e a hora vão na mensagem do WhatsApp">
+        <input id="incluir-data-hora" type="checkbox" checked />
+        <span>Enviar data e hora na mensagem do WhatsApp</span>
+      </label>
+
+      <div class="acoes">
+        <button id="btn-gerar" class="btn btn-primary" type="submit">Gerar relatório</button>
+        <button id="btn-whatsapp" class="btn btn-zap" type="button">Enviar no WhatsApp</button>
+        <button id="btn-limpar" class="btn btn-ghost" type="button">Limpar tudo</button>
+      </div>
+      <p class="hint aviso no-print">No WhatsApp, anexe as fotos na conversa. O botão envia o texto e, no celular, também oferece as fotos.</p>
+    </form>
+
+    <section id="relatorio" class="report" aria-live="polite" hidden></section>
+  </main>
+
+  <footer class="foot no-print">
+    <p>PADRAO-OD — as fotos e os dados ficam apenas neste navegador.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
