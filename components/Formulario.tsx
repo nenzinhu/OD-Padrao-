@@ -72,6 +72,8 @@ export default function Formulario() {
     setRodoviaId(novo.rodovia ?? "SC-405");
     if (novo.kmPorSentido) {
       setKm(formatarKm(novo.kmPorSentido[primeiroSentido] ?? "", true));
+    } else {
+      setKm("");
     }
     setRelatorio(null);
   }
@@ -80,6 +82,7 @@ export default function Formulario() {
     setRodoviaId(id);
     const rodovia = RODOVIAS.find((r) => r.id === id);
     if (rodovia) setLocal(rodovia.local);
+    setKm("");
     setRelatorio(null);
   }
 
