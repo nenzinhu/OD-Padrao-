@@ -241,7 +241,11 @@ export default function Formulario() {
                 <input
                   type="text"
                   value={viatura}
-                  onChange={(ev) => setViatura(formatarViatura(ev.target.value))}
+                  onChange={(ev) => {
+                    setViatura(ev.target.value);
+                    setRelatorio(null);
+                  }}
+                  onBlur={(ev) => setViatura(formatarViatura(ev.target.value))}
                   placeholder="1234"
                   autoComplete="off"
                   maxLength={12}
