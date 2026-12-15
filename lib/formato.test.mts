@@ -175,3 +175,32 @@ test("montarMensagem: KM junto do local em todos os tipos, sem linha de KM", () 
   assert.ok(!msg.includes("*KM:*"));
   assert.ok(msg.includes("*OBSERVAÇÃO:* 4 abordagens."));
 });
+
+test("montarMensagem: local antes do sentido na fiscalização de velocidade", () => {
+  const msg = montarMensagem({
+    titulo: "Fiscalização de velocidade (radar)",
+    tituloNegrito: true,
+    tipoNome: "Fiscalização de velocidade (radar)",
+    incluirDataHora: false,
+    data: "2026-12-14",
+    hora: "",
+    viatura: "PM-5591",
+    km: "32,600",
+    sentido: "Bairro → Centro",
+    sinistro: "",
+    local: "Rodovia SC-401, Florianópolis/SC",
+    observacao: "",
+    geradoEm: "",
+    fotos: []
+  });
+
+  assert.equal(
+    msg,
+    [
+      "*FISCALIZAÇÃO DE VELOCIDADE (RADAR)*",
+      "*VIATURA:* PM-5591",
+      "*LOCAL:* Rodovia SC-401, KM 32,600, Florianópolis/SC",
+      "*SENTIDO:* Bairro → Centro"
+    ].join("\n")
+  );
+});

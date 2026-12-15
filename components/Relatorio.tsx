@@ -49,6 +49,12 @@ export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
           <dt>Viatura</dt>
           <dd>{dados.viatura}</dd>
         </div>
+        {local ? (
+          <div className="meta-local">
+            <dt>Local</dt>
+            <dd>{local}</dd>
+          </div>
+        ) : null}
         {dados.sentido ? (
           <div>
             <dt>Sentido</dt>
@@ -59,12 +65,6 @@ export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
           <div>
             <dt>Sinistro</dt>
             <dd>{dados.sinistro}</dd>
-          </div>
-        ) : null}
-        {local ? (
-          <div className="meta-local">
-            <dt>Local</dt>
-            <dd>{local}</dd>
           </div>
         ) : null}
       </dl>

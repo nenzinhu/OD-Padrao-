@@ -26,9 +26,9 @@ export function montarMensagem(dados: DadosRelatorio): string {
   }
 
   linhas.push(`*VIATURA:* ${dados.viatura}`);
-  if (dados.sentido) linhas.push(`*SENTIDO:* ${dados.sentido}`);
 
   // Em todos os tipos: KM junto do local, numa frase só, sem linha separada.
+  // O local vem antes do sentido (ex.: fiscalização de velocidade).
   // No sinistro (modelo fixo), a observação vai em negrito, em frase separada
   // logo depois do local, ex.:
   //   *LOCAL:* Rodovia SC-405, KM 2,000, Florianópolis/SC,
@@ -40,6 +40,8 @@ export function montarMensagem(dados: DadosRelatorio): string {
       dados.sinistro && observacao ? `${local},` : local;
     linhas.push(`*LOCAL:* ${texto}`);
   }
+
+  if (dados.sentido) linhas.push(`*SENTIDO:* ${dados.sentido}`);
 
   if (dados.sinistro) {
     if (observacao) linhas.push(`*${observacao}*`);

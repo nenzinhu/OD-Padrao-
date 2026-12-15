@@ -516,9 +516,9 @@ function gerarRelatorio(ev) {
       <div><dt>Data</dt><dd>${esc(dataBR(el.data.value)) || "—"}</dd></div>
       ${el.hora.value ? `<div><dt>Hora de início</dt><dd>${esc(el.hora.value)}</dd></div>` : ""}
       <div><dt>Viatura</dt><dd>${esc(viatura)}</dd></div>
+      ${local ? `<div><dt>Local</dt><dd>${esc(local)}</dd></div>` : ""}
       ${sentido ? `<div><dt>Sentido</dt><dd>${esc(sentido)}</dd></div>` : ""}
       ${sinistroAtual() ? `<div><dt>Sinistro</dt><dd>${esc(sinistroAtual())}</dd></div>` : ""}
-      ${local ? `<div><dt>Local</dt><dd>${esc(local)}</dd></div>` : ""}
     </dl>
 
     ${observacao ? `<h3>Observação</h3><div class="body">${esc(observacao)}</div>` : ""}
@@ -558,15 +558,17 @@ function mensagemWhatsApp() {
   }
 
   linhas.push(`*VIATURA:* ${viaturaTexto()}`);
-  if (sentido) linhas.push(`*SENTIDO:* ${sentido}`);
 
   // Em todos os tipos: KM junto do local, numa frase só, sem linha separada.
+  // O local vem antes do sentido (ex.: fiscalização de velocidade).
   // No sinistro (modelo fixo), a observação vai em negrito, em frase separada
   // logo depois do local.
   if (local) {
     const texto = ehSinistro() && observacao ? `${local},` : local;
     linhas.push(`*LOCAL:* ${texto}`);
   }
+
+  if (sentido) linhas.push(`*SENTIDO:* ${sentido}`);
 
   if (ehSinistro()) {
     if (observacao) linhas.push(`*${observacao}*`);
