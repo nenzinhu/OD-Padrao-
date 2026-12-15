@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { dataBR, formatarKm, formatarViatura, localComKm } from "./formato.ts";
 import { linkWaMe, limparMarcacao, montarMensagem } from "./whatsapp.ts";
+import { TIPOS } from "./tipos.ts";
 
 test("formatarKm: ponto único é decimal", () => {
   assert.equal(formatarKm("12.500", false), "12,500");
@@ -178,7 +179,8 @@ test("montarMensagem: KM junto do local em todos os tipos, sem linha de KM", () 
 
 test("montarMensagem: local antes do sentido na fiscalização de velocidade", () => {
   const msg = montarMensagem({
-    titulo: "Fiscalização de velocidade (radar)",
+    // O Formulario já entrega o título em maiúsculas.
+    titulo: "FISCALIZAÇÃO DE VELOCIDADE (RADAR)",
     tituloNegrito: true,
     tipoNome: "Fiscalização de velocidade (radar)",
     incluirDataHora: false,
@@ -201,6 +203,37 @@ test("montarMensagem: local antes do sentido na fiscalização de velocidade", (
       "*VIATURA:* PM-5591",
       "*LOCAL:* Rodovia SC-401, KM 32,600, Florianópolis/SC",
       "*SENTIDO:* Bairro → Centro"
+    ].join("\n")
+  );
+});
+test("ronda-aeroporto: aeroporto só no local, sem repetir no título/observação", () => {
+  const tipo = TIPOS.find((t) => t.id === "ronda-aeroporto");
+  assert.ok(tipo);
+
+  const msg = montarMensagem({
+    titulo: (tipo.titulo ?? tipo.nome).toUpperCase(),
+    tituloNegrito: true,
+    tipoNome: tipo.nome,
+    incluirDataHora: false,
+    data: "2026-12-15",
+    hora: "",
+    viatura: "PM-6997",
+    km: "",
+    sentido: "",
+    sinistro: "",
+    local: tipo.local,
+    observacao: tipo.obs ?? "",
+    geradoEm: "",
+    fotos: []
+  });
+
+  assert.equal(
+    msg,
+    [
+      "*RONDA OSTENSIVA E PREVENTIVA*",
+      "*VIATURA:* PM-6997",
+      "*LOCAL:* Rodovia de acesso ao aeroporto (SC-A401A) — Florianópolis/SC",
+      "*OBSERVAÇÃO:* Fiscalização com foco em veículos estacionados de forma irregular no acostamento."
     ].join("\n")
   );
 });

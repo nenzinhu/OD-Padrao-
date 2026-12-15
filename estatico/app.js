@@ -39,10 +39,11 @@ const TIPOS = [
   },
   {
     id: "ronda-aeroporto",
-    nome: "Ronda na rodovia de acesso ao aeroporto (SC-A401A)",
+    nome: "Ronda ostensiva e preventiva — acesso ao aeroporto (SC-A401A)",
+    titulo: "Ronda ostensiva e preventiva",
     local: "Rodovia de acesso ao aeroporto (SC-A401A) — Florianópolis/SC",
     obs:
-      "Ronda na rodovia de acesso ao aeroporto (SC-A401A), com foco em veículos estacionados de forma irregular no acostamento."
+      "Fiscalização com foco em veículos estacionados de forma irregular no acostamento."
   },
   {
     id: "ponto-p115",
