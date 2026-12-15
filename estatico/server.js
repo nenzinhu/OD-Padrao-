@@ -21,7 +21,19 @@ Bun.serve({
 
     const arquivo = Bun.file(alvo);
     if (!(await arquivo.exists())) return new Response("Não encontrado", { status: 404 });
-    return new Response(arquivo);
+
+    // Tipos que o Bun nem sempre acerta e o navegador exige certos
+    // (manifesto do PWA e service worker, principalmente).
+    const tipos = {
+      ".webmanifest": "application/manifest+json",
+      ".js": "text/javascript; charset=utf-8",
+      ".css": "text/css; charset=utf-8",
+      ".html": "text/html; charset=utf-8",
+      ".svg": "image/svg+xml"
+    };
+    const extensao = alvo.slice(alvo.lastIndexOf("."));
+    const tipo = tipos[extensao];
+    return new Response(arquivo, tipo ? { headers: { "content-type": tipo } } : undefined);
   }
 });
 

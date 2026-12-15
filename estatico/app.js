@@ -103,6 +103,9 @@ const el = {
   rowLocal: $("row-local"),
   local: $("local"),
   observacao: $("observacao"),
+  chips: $("chips"),
+  abordagensValor: $("abordagens-valor"),
+  autosValor: $("autos-valor"),
   fotos: $("fotos"),
   dropzone: $("dropzone"),
   lista: $("fotos-lista"),
@@ -122,6 +125,8 @@ const el = {
 };
 
 let fotos = [];
+let abordagens = 0;
+let autos = 0;
 let localEditado = false;
 let enviandoZap = false;
 let avisoTimer = null;
@@ -235,6 +240,98 @@ const viaturaTexto = () => {
   return v || "Não informada";
 };
 
+/* ---------- observação por toques (mesmas regras de lib/observacao.ts) ---------- */
+
+const FRASES_RAPIDAS = [
+  "Pista liberada.",
+  "Trânsito fluindo normalmente.",
+  "Sem alterações no local.",
+  "Guincho acionado.",
+  "Perícia no local.",
+  "Relato policial posteriormente."
+];
+
+/* Checklist do sinistro: substitui as frases gerais nesse tipo. */
+const CHECKLIST_SINISTRO = [
+  "Vítima encaminhada ao hospital.",
+  "Guincho acionado.",
+  "Perícia no local.",
+  "Pista interditada.",
+  "Pista liberada.",
+  "Relato policial posteriormente."
+];
+
+const limparEspacos = (texto) =>
+  texto.replace(/\s+/g, " ").replace(/\s+([.,;])/g, "$1").trim();
+
+const contemFrase = (texto, frase) =>
+  limparEspacos(String(texto == null ? "" : texto)).includes(frase);
+
+/* Tocar na frase acrescenta à observação; tocar de novo remove. */
+const alternarFrase = (texto, frase) => {
+  const atual = String(texto == null ? "" : texto);
+  if (contemFrase(atual, frase)) {
+    return limparEspacos(atual.replace(frase, " "));
+  }
+  const base = atual.trim();
+  return base ? `${base} ${frase}` : frase;
+};
+
+/* Frase dos contadores, ex.: "12 abordagens, 3 autos de infração lavrados." */
+const fraseContadores = () => {
+  const partes = [];
+  if (abordagens > 0) {
+    partes.push(abordagens === 1 ? "1 abordagem" : `${abordagens} abordagens`);
+  }
+  if (autos > 0) {
+    partes.push(
+      autos === 1 ? "1 auto de infração lavrado" : `${autos} autos de infração lavrados`
+    );
+  }
+  return partes.length ? `${partes.join(", ")}.` : "";
+};
+
+/* Observação final: texto digitado/chips + frase dos contadores. */
+const observacaoFinal = () =>
+  [el.observacao.value.trim(), fraseContadores()].filter(Boolean).join(" ");
+
+function renderChips() {
+  const frases = ehSinistro() ? CHECKLIST_SINISTRO : FRASES_RAPIDAS;
+  el.chips.setAttribute(
+    "aria-label",
+    ehSinistro() ? "Checklist do sinistro" : "Frases rápidas"
+  );
+  el.chips.innerHTML = "";
+  frases.forEach((frase) => {
+    const ativa = contemFrase(el.observacao.value, frase);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `chip${ativa ? " ativo" : ""}`;
+    btn.setAttribute("aria-pressed", String(ativa));
+    btn.textContent = frase.replace(/\.$/, "");
+    btn.addEventListener("click", () => {
+      el.observacao.value = alternarFrase(el.observacao.value, frase);
+      renderChips();
+      el.relatorio.hidden = true;
+      atualizarPrevia();
+    });
+    el.chips.appendChild(btn);
+  });
+}
+
+function renderContadores() {
+  el.abordagensValor.textContent = String(abordagens);
+  el.autosValor.textContent = String(autos);
+  $("abordagens-menos").disabled = abordagens === 0;
+  $("autos-menos").disabled = autos === 0;
+}
+
+function zerarContadores() {
+  abordagens = 0;
+  autos = 0;
+  renderContadores();
+}
+
 /* ---------- inicialização ---------- */
 
 function preencherTipos() {
@@ -290,6 +387,8 @@ function aplicarKmDoSentido() {
 function aplicarTipo() {
   const t = tipoAtual();
   el.observacao.value = t.obs || "";
+  zerarContadores();
+  renderChips();
   localEditado = false;
   const comSentido = !!sentidosDoTipo();
   if (comSentido) {
@@ -389,7 +488,7 @@ function gerarRelatorio(ev) {
   const local = localComKm(el.local.value.trim() || t.local, kmAtual());
   const viatura = viaturaTexto();
   const sentido = sentidoAtual();
-  const observacao = el.observacao.value.trim();
+  const observacao = observacaoFinal();
   const negrito = el.tituloNegrito.checked;
   const geradoEm = new Date().toLocaleString("pt-BR");
 
@@ -449,7 +548,7 @@ function mensagemWhatsApp() {
     kmAtual()
   );
   const sentido = sentidoAtual();
-  const observacao = limparMarcacao(el.observacao.value.trim());
+  const observacao = limparMarcacao(observacaoFinal());
 
   const linhas = [cabecalho];
 
@@ -746,6 +845,24 @@ el.dropzone.addEventListener("drop", (e) => {
   adicionarFotos(e.dataTransfer.files);
 });
 
+/* Contadores de abordagens e autos: viram frase na observação. */
+[
+  ["abordagens-menos", () => (abordagens = Math.max(0, abordagens - 1))],
+  ["abordagens-mais", () => (abordagens = Math.min(999, abordagens + 1))],
+  ["autos-menos", () => (autos = Math.max(0, autos - 1))],
+  ["autos-mais", () => (autos = Math.min(999, autos + 1))]
+].forEach(([id, mudar]) => {
+  $(id).addEventListener("click", () => {
+    mudar();
+    renderContadores();
+    el.relatorio.hidden = true;
+    atualizarPrevia();
+  });
+});
+
+/* Digitar na observação pode ligar/desligar o destaque dos chips. */
+el.observacao.addEventListener("input", renderChips);
+
 el.form.addEventListener("submit", gerarRelatorio);
 el.btnWhats.addEventListener("click", compartilhar);
 el.btnZapFotos.addEventListener("click", compartilhar);
@@ -759,3 +876,10 @@ el.btnImprimirTopo.addEventListener("click", () => {
 
 renderFotos();
 iniciar();
+
+/* PWA: registra o service worker para abrir e funcionar offline. */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {
+    /* sem service worker o app continua funcionando online */
+  });
+}

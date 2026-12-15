@@ -13,6 +13,13 @@ import {
 } from "@/lib/tipos";
 import { agora, dataBR, formatarKm, formatarViatura } from "@/lib/formato";
 import { linkWaMe, montarMensagem } from "@/lib/whatsapp";
+import {
+  CHECKLIST_SINISTRO,
+  FRASES_RAPIDAS,
+  alternarFrase,
+  contemFrase,
+  observacaoFinal
+} from "@/lib/observacao";
 import { compartilharComFotos, copiarTexto } from "@/lib/compartilha";
 import Relatorio from "./Relatorio";
 
@@ -38,6 +45,8 @@ export default function Formulario() {
   const [rodoviaId, setRodoviaId] = useState(TIPO_INICIAL.rodovia ?? "SC-405");
   const [local, setLocal] = useState(TIPO_INICIAL.local);
   const [observacao, setObservacao] = useState(TIPO_INICIAL.obs ?? "");
+  const [abordagens, setAbordagens] = useState(0);
+  const [autos, setAutos] = useState(0);
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [incluirDataHora, setIncluirDataHora] = useState(true);
   const [relatorio, setRelatorio] = useState<DadosRelatorio | null>(null);
@@ -83,6 +92,8 @@ export default function Formulario() {
     setTipoId(id);
     setLocal(novo.local);
     setObservacao(novo.obs ?? "");
+    setAbordagens(0);
+    setAutos(0);
     const primeiroSentido = novo.sentidos?.[0] ?? "";
     setSentido(primeiroSentido);
     setGravidade(novo.gravidades?.[0] ?? "");
@@ -144,7 +155,7 @@ export default function Formulario() {
       sentido: tipo.sentidos ? sentido : "",
       sinistro: tipo.gravidades ? gravidade : "",
       local: local.trim(),
-      observacao: observacao.trim(),
+      observacao: observacaoFinal(observacao, abordagens, autos),
       geradoEm: new Date().toLocaleString("pt-BR"),
       fotos
     };
@@ -215,6 +226,8 @@ export default function Formulario() {
     setRodoviaId(TIPO_INICIAL.rodovia ?? "SC-405");
     setLocal(TIPO_INICIAL.local);
     setObservacao(TIPO_INICIAL.obs ?? "");
+    setAbordagens(0);
+    setAutos(0);
     setFotos([]);
     setIncluirDataHora(true);
     setRelatorio(null);
@@ -429,6 +442,64 @@ export default function Formulario() {
             <h2>
               <span className="num">2</span>Observação
             </h2>
+
+            <div className="chips" aria-label={tipo.gravidades ? "Checklist do sinistro" : "Frases rápidas"}>
+              {(tipo.gravidades ? CHECKLIST_SINISTRO : FRASES_RAPIDAS).map((frase) => {
+                const ativa = contemFrase(observacao, frase);
+                return (
+                  <button
+                    key={frase}
+                    type="button"
+                    className={`chip${ativa ? " ativo" : ""}`}
+                    aria-pressed={ativa}
+                    onClick={() => {
+                      setObservacao((atual) => alternarFrase(atual, frase));
+                      setRelatorio(null);
+                    }}
+                  >
+                    {frase.replace(/\.$/, "")}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="contadores">
+              {(
+                [
+                  { rotulo: "Abordagens", valor: abordagens, definir: setAbordagens },
+                  { rotulo: "Autos de infração", valor: autos, definir: setAutos }
+                ] as const
+              ).map(({ rotulo, valor, definir }) => (
+                <div className="contador" key={rotulo}>
+                  <span>{rotulo}</span>
+                  <div className="contador-botoes">
+                    <button
+                      type="button"
+                      aria-label={`Diminuir ${rotulo.toLowerCase()}`}
+                      disabled={valor === 0}
+                      onClick={() => {
+                        definir(Math.max(0, valor - 1));
+                        setRelatorio(null);
+                      }}
+                    >
+                      −
+                    </button>
+                    <output aria-live="polite">{valor}</output>
+                    <button
+                      type="button"
+                      aria-label={`Aumentar ${rotulo.toLowerCase()}`}
+                      onClick={() => {
+                        definir(Math.min(999, valor + 1));
+                        setRelatorio(null);
+                      }}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
             <label className="campo">
               <span className="sr-only">Observação (opcional)</span>
               <textarea
@@ -438,10 +509,14 @@ export default function Formulario() {
                   setObservacao(ev.target.value);
                   setRelatorio(null);
                 }}
-                placeholder="Opcional. Ex.: 4 abordagens, 2 autos de infração lavrados."
+                placeholder="Opcional. Toque nas frases acima ou digite aqui."
               />
             </label>
-            <p className="dica">Opcional. Se ficar vazio, não aparece no relatório nem no WhatsApp.</p>
+            <p className="dica">
+              Toque nas frases para montar a observação sem digitar; os contadores viram frase
+              sozinhos (ex.: “12 abordagens, 3 autos de infração lavrados.”). Se ficar tudo
+              vazio, não aparece no relatório nem no WhatsApp.
+            </p>
           </section>
 
           <section className="cartao">

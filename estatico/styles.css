@@ -219,6 +219,80 @@ input:focus, select:focus, textarea:focus {
   background: #fff;
 }
 
+/* ---------- Observação por toques ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.chip {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--azul);
+  background: #e8f0fa;
+  border: 1px solid #c3d7ef;
+  border-radius: 999px;
+  padding: 8px 13px;
+  min-height: 40px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.chip:hover { border-color: var(--azul-claro); }
+.chip.ativo {
+  background: var(--azul);
+  border-color: var(--azul);
+  color: #fff;
+}
+.contadores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.contador { display: flex; flex-direction: column; gap: 5px; }
+.contador > span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.contador-botoes {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fbfcfd;
+}
+.contador-botoes button {
+  flex: 1;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--azul);
+  background: transparent;
+  border: 0;
+  min-height: 46px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.contador-botoes button:hover:not(:disabled) { background: #e8f0fa; }
+.contador-botoes button:disabled { color: #b6c3d4; cursor: default; }
+.contador-botoes output {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  border-left: 1px solid var(--linha);
+  border-right: 1px solid var(--linha);
+  min-width: 48px;
+}
+
 /* ---------- Fotos ---------- */
 .dropzone {
   display: flex;

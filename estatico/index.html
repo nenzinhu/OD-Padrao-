@@ -7,6 +7,10 @@
   <meta name="theme-color" content="#14457a" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="apple-touch-icon" href="favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="PADRAO-OD" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -90,12 +94,31 @@
 
       <section class="card card-texto">
         <h2>Observação</h2>
+        <div class="chips" id="chips" aria-label="Frases rápidas"></div>
+        <div class="contadores">
+          <div class="contador">
+            <span>Abordagens</span>
+            <div class="contador-botoes">
+              <button type="button" id="abordagens-menos" aria-label="Diminuir abordagens">−</button>
+              <output id="abordagens-valor" aria-live="polite">0</output>
+              <button type="button" id="abordagens-mais" aria-label="Aumentar abordagens">+</button>
+            </div>
+          </div>
+          <div class="contador">
+            <span>Autos de infração</span>
+            <div class="contador-botoes">
+              <button type="button" id="autos-menos" aria-label="Diminuir autos de infração">−</button>
+              <output id="autos-valor" aria-live="polite">0</output>
+              <button type="button" id="autos-mais" aria-label="Aumentar autos de infração">+</button>
+            </div>
+          </div>
+        </div>
         <label class="field">
           <span class="sr-only">Observação (opcional)</span>
           <textarea id="observacao" name="observacao" rows="4"
-                    placeholder="Opcional. Ex.: 4 abordagens, 2 autos de infração lavrados."></textarea>
+                    placeholder="Opcional. Toque nas frases acima ou digite aqui."></textarea>
         </label>
-        <p class="hint vazio">Opcional. Se ficar vazio, não aparece no relatório nem no WhatsApp.</p>
+        <p class="hint vazio">Toque nas frases para montar a observação sem digitar; os contadores viram frase sozinhos. Se ficar tudo vazio, não aparece no relatório nem no WhatsApp.</p>
       </section>
 
       <section class="card card-fotos">
