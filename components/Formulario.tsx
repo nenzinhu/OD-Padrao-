@@ -119,6 +119,12 @@ export default function Formulario() {
         leitor.onload = () => {
           const src = String(leitor.result);
           setFotos((atuais) => [...atuais, { id: novoId(), nome: arquivo.name, src }]);
+          // A foto pode terminar de carregar depois de o relatório ser gerado;
+          // nesse caso o relatório antigo não pode continuar valendo.
+          setRelatorio(null);
+        };
+        leitor.onerror = () => {
+          mostrarAvisoZap(`Não foi possível ler a foto “${arquivo.name}”. Tente anexar de novo.`);
         };
         leitor.readAsDataURL(arquivo);
       });
@@ -166,8 +172,12 @@ export default function Formulario() {
         return;
       }
 
-      // Reserva: abre o WhatsApp; se o navegador bloquear a aba, copia o texto.
+      // Reserva: abre o WhatsApp só com o texto; se o navegador bloquear a
+      // aba, copia o texto. As fotos não vão nesse caminho, então avisa.
       const nova = window.open(linkWaMe(texto), "_blank");
+      if (nova && !nova.closed && fotos.length) {
+        mostrarAvisoZap("Abri o WhatsApp só com o texto. Anexe as fotos na conversa.");
+      }
       if (!nova || nova.closed || typeof nova.closed === "undefined") {
         const copiou = await copiarTexto(texto);
         mostrarAvisoZap(
@@ -349,7 +359,10 @@ export default function Formulario() {
                 <input
                   type="text"
                   value={local}
-                  onChange={(ev) => setLocal(ev.target.value)}
+                  onChange={(ev) => {
+                    setLocal(ev.target.value);
+                    setRelatorio(null);
+                  }}
                   autoComplete="off"
                 />
               </label>

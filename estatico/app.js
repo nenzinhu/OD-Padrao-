@@ -152,24 +152,33 @@ const agora = () => {
   };
 };
 
-/* KM: no máximo 99,000 e sempre 3 casas depois da vírgula. */
+/*
+ * KM: no máximo 99,000 e sempre 3 casas depois da vírgula.
+ * Mesma regra da versão Next (lib/formato.ts): ponto e vírgula são aceitos
+ * como separador decimal; com os dois, a vírgula é o decimal e o ponto é
+ * milhar; com um único ponto, ele é decimal (12.500 = 12,500).
+ */
 const formatarKm = (valor, completar) => {
-  const limpo = String(valor == null ? "" : valor).replace(/[^\d,]/g, "");
-  const temVirgula = limpo.includes(",");
-  const partes = limpo.split(",");
+  const bruto = String(valor == null ? "" : valor).trim();
+  if (!bruto) return "";
+
+  const entao = bruto.replace(/[^\d.,]/g, "");
+  const temVirgula = entao.includes(",");
+  const pontos = (entao.match(/\./g) || []).length;
+  const normalizado =
+    temVirgula || pontos > 1 ? entao.replace(/\./g, "") : entao.replace(/\./g, ",");
+
+  const partes = normalizado.split(",");
   let inteiro = (partes[0] || "").replace(/^0+(?=\d)/, "");
   let decimal = partes.slice(1).join("").slice(0, 3);
 
   if (!inteiro && !decimal) return "";
-  if (Number(inteiro || 0) > 99 || (!temVirgula && inteiro.length > 2)) {
-    return "99,000";
-  }
+  if (Number(inteiro || 0) > 99) return "99,000";
   if (inteiro === "99") decimal = "000";
-
   if (completar) decimal = (decimal + "000").slice(0, 3);
   if (!inteiro) inteiro = "0";
   if (decimal) return `${inteiro},${decimal}`;
-  return temVirgula && !completar ? `${inteiro},` : inteiro;
+  return partes.length > 1 ? `${inteiro},` : inteiro;
 };
 
 const kmAtual = () => formatarKm(el.km.value, true);
@@ -325,6 +334,12 @@ function adicionarFotos(files) {
       });
       renderFotos();
       atualizarPrevia();
+      // A foto pode terminar de carregar depois de o relatório ser gerado;
+      // nesse caso o relatório antigo não pode continuar valendo.
+      el.relatorio.hidden = true;
+    };
+    leitor.onerror = () => {
+      mostrarAvisoZap(`Não foi possível ler a foto “${file.name}”. Tente anexar de novo.`);
     };
     leitor.readAsDataURL(file);
   });
@@ -351,6 +366,7 @@ function renderFotos() {
       fotos = fotos.filter((x) => x.id !== f.id);
       renderFotos();
       atualizarPrevia();
+      el.relatorio.hidden = true;
     });
 
     const cap = document.createElement("figcaption");
@@ -492,22 +508,23 @@ function alternarPrevia() {
   if (mostrarPrevia) atualizarPrevia();
 }
 
-/* Converte a foto para envio: lado maior até 1600px, JPEG. Cai para a original se falhar. */
+/*
+ * Converte a foto para envio: lado maior até 1600px, JPEG.
+ * Nunca devolve a foto original: o arquivo da câmera pode carregar
+ * metadados EXIF (GPS, aparelho, horário) e a passagem pelo canvas é o
+ * que remove esses dados. Se a conversão falhar, rejeita e o envio cai
+ * para só texto, avisando para anexar as fotos na conversa.
+ */
 function fotoParaShare(foto, indice) {
   const nomeBase = `foto-${indice + 1}`;
-  const original = async () => {
-    const blob = await (await fetch(foto.src)).blob();
-    const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
-    return new File([blob], `${nomeBase}.${ext}`, { type: blob.type || "image/jpeg" });
-  };
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
       const largura = img.naturalWidth || img.width;
       const altura = img.naturalHeight || img.height;
       if (!largura || !altura) {
-        resolve(original());
+        reject(new Error("Não foi possível ler a foto."));
         return;
       }
       const escala = Math.min(1, MAX_LADO_FOTO / Math.max(largura, altura));
@@ -516,15 +533,19 @@ function fotoParaShare(foto, indice) {
       canvas.height = Math.max(1, Math.round(altura * escala));
       const ctx = canvas.getContext("2d");
       if (!ctx) {
-        resolve(original());
+        reject(new Error("Não foi possível preparar a foto para envio."));
         return;
       }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       canvas.toBlob((blob) => {
-        resolve(blob ? new File([blob], `${nomeBase}.jpg`, { type: "image/jpeg" }) : original());
+        if (blob) {
+          resolve(new File([blob], `${nomeBase}.jpg`, { type: "image/jpeg" }));
+        } else {
+          reject(new Error("Não foi possível preparar a foto para envio."));
+        }
       }, "image/jpeg", 0.85);
     };
-    img.onerror = () => resolve(original());
+    img.onerror = () => reject(new Error("Não foi possível ler a foto."));
     img.src = foto.src;
   });
 }
@@ -606,6 +627,9 @@ async function compartilhar() {
       `https://wa.me/?text=${encodeURIComponent(texto)}`,
       "_blank"
     );
+    if (nova && !nova.closed && fotos.length) {
+      mostrarAvisoZap("Abri o WhatsApp só com o texto. Anexe as fotos na conversa.");
+    }
     if (!nova || nova.closed) {
       const copiou = await copiarTexto(texto);
       mostrarAvisoZap(
