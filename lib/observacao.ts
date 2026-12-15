@@ -37,7 +37,19 @@ export const contemFrase = (texto: string, frase: string): boolean =>
 export const alternarFrase = (texto: string, frase: string): string => {
   const atual = String(texto ?? "");
   if (contemFrase(atual, frase)) {
-    return limparEspacos(atual.replace(frase, " "));
+    // Remove só a frase, preservando as quebras de linha digitadas à mão:
+    // limpa apenas os espaços horizontais que sobram no lugar dela.
+    const padrao = new RegExp(
+      frase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+")
+    );
+    return atual
+      .replace(padrao, " ")
+      .replace(/[ \t]+([.,;])/g, "$1")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n[ \t]+/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
   }
   const base = atual.trim();
   return base ? `${base} ${frase}` : frase;

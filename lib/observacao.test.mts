@@ -21,6 +21,14 @@ test("alternarFrase: tocar de novo remove a frase", () => {
   assert.equal(alternarFrase("Pista liberada.", "Pista liberada."), "");
 });
 
+test("alternarFrase: remover o chip preserva as quebras de linha manuais", () => {
+  const texto = "Primeira linha.\nSegunda linha. Pista liberada.\nTerceira linha.";
+  assert.equal(
+    alternarFrase(texto, "Pista liberada."),
+    "Primeira linha.\nSegunda linha.\nTerceira linha."
+  );
+});
+
 test("contemFrase: reconhece a frase no meio do texto", () => {
   assert.ok(contemFrase("Local isolado. Perícia no local. Aguardando.", "Perícia no local."));
   assert.ok(!contemFrase("Local isolado.", "Perícia no local."));
