@@ -46,6 +46,27 @@ export const formatarKm = (valor: string, completar: boolean): string => {
   return partes.length > 1 ? `${inteiro},` : inteiro;
 };
 
+/**
+ * KM junto do local, numa frase só.
+ *
+ * Ex.: local "Rodovia SC-405, Florianópolis/SC" + km "12,500"
+ *   -> "Rodovia SC-405, KM 12,500, Florianópolis/SC"
+ *
+ * Se o local já tiver o KM, não duplica. Sem local, fica só "KM 12,500".
+ * Sem KM, o local sai como está.
+ */
+export const localComKm = (local: string, km: string): string => {
+  const l = String(local ?? "").trim();
+  const k = String(km ?? "").trim();
+  if (!k) return l;
+  if (l.includes(k)) return l;
+  if (!l) return `KM ${k}`;
+  const sep = l.indexOf(",");
+  return sep >= 0
+    ? `${l.slice(0, sep).trim()}, KM ${k}, ${l.slice(sep + 1).trim()}`
+    : `${l}, KM ${k}`;
+};
+
 /** Viatura sempre com o prefixo PM-. */
 export const formatarViatura = (valor: string): string => {
   const limpo = String(valor || "")

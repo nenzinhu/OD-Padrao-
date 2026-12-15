@@ -1,9 +1,23 @@
-import { dataBR } from "./formato";
+import { dataBR, localComKm } from "./formato";
 import type { DadosRelatorio } from "./tipos";
+
+/** Remove marcadores do WhatsApp (* _ ~ `) do texto livre digitado. */
+export const limparMarcacao = (valor: string): string =>
+  String(valor ?? "").replace(/[*_~`]/g, "");
+
+/** Link do WhatsApp com o texto codificado (novalines viram %0A etc.). */
+export const linkWaMe = (texto: string): string =>
+  `https://wa.me/?text=${encodeURIComponent(texto)}`;
 
 /* Texto enviado ao WhatsApp. */
 export function montarMensagem(dados: DadosRelatorio): string {
-  const titulo = dados.tituloNegrito ? `*${dados.titulo}*` : dados.titulo;
+  // No sinistro, a gravidade entra no título: "... — DANOS MATERIAIS".
+  const tituloLimpo = limparMarcacao(dados.titulo);
+  const tituloBase = dados.sinistro
+    ? `${tituloLimpo} — ${dados.sinistro}`.toUpperCase()
+    : tituloLimpo;
+  const titulo = dados.tituloNegrito ? `*${tituloBase}*` : tituloBase;
+  const observacao = limparMarcacao(dados.observacao);
   const linhas = [titulo];
 
   if (dados.incluirDataHora) {
@@ -12,11 +26,19 @@ export function montarMensagem(dados: DadosRelatorio): string {
   }
 
   linhas.push(`*VIATURA:* ${dados.viatura}`);
-  if (dados.km) linhas.push(`*KM:* ${dados.km}`);
   if (dados.sentido) linhas.push(`*SENTIDO:* ${dados.sentido}`);
-  if (dados.sinistro) linhas.push(`*SINISTRO:* ${dados.sinistro}`);
-  if (dados.local) linhas.push(`*LOCAL:* ${dados.local}`);
-  if (dados.observacao) linhas.push(`*OBSERVAÇÃO:* ${dados.observacao}`);
+
+  // Em todos os tipos: KM junto do local, numa frase só, sem linha separada.
+  // No sinistro, a observação também entra nessa mesma linha.
+  const local = localComKm(limparMarcacao(dados.local), dados.km);
+  if (local) {
+    const texto = dados.sinistro && observacao ? `${local}, ${observacao}` : local;
+    linhas.push(`*LOCAL:* ${texto}`);
+  }
+
+  if (!dados.sinistro && observacao) {
+    linhas.push(`*OBSERVAÇÃO:* ${observacao}`);
+  }
 
   return linhas.join("\n");
 }

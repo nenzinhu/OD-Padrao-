@@ -115,7 +115,8 @@ export const TIPOS: TipoOrdem[] = [
     grupo: "Sinistro",
     local: "Rodovia SC-405, Florianópolis/SC",
     rodovia: "SC-405",
-    gravidades: ["Danos materiais", "Vítima", "Vítima com óbito"]
+    gravidades: ["Danos materiais", "Com vítima", "Com óbito"],
+    obs: "Relato policial posteriormente."
   },
   {
     id: "reversao-sc405",

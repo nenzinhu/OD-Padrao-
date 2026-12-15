@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dataBR, formatarKm, formatarViatura } from "./formato.ts";
+import { dataBR, formatarKm, formatarViatura, localComKm } from "./formato.ts";
+import { linkWaMe, limparMarcacao, montarMensagem } from "./whatsapp.ts";
 
 test("formatarKm: ponto único é decimal", () => {
   assert.equal(formatarKm("12.500", false), "12,500");
@@ -43,4 +44,102 @@ test("dataBR", () => {
   assert.equal(dataBR("2026-12-14"), "14/12/2026");
   assert.equal(dataBR(""), "");
   assert.equal(dataBR("inválida"), "inválida");
+});
+
+test("localComKm: KM junto do local, numa frase só", () => {
+  assert.equal(
+    localComKm("Rodovia SC-405, Florianópolis/SC", "12,500"),
+    "Rodovia SC-405, KM 12,500, Florianópolis/SC"
+  );
+  assert.equal(localComKm("Rodovia SC-405", "0,100"), "Rodovia SC-405, KM 0,100");
+  assert.equal(localComKm("", "12,500"), "KM 12,500");
+  assert.equal(localComKm("Rodovia SC-405, Florianópolis/SC", ""), "Rodovia SC-405, Florianópolis/SC");
+  // KM já presente no local não duplica
+  assert.equal(
+    localComKm("Rodovia SC-405, KM 12,500, Florianópolis/SC", "12,500"),
+    "Rodovia SC-405, KM 12,500, Florianópolis/SC"
+  );
+});
+
+test("montarMensagem: sinistro no formato do exemplo", () => {
+  const msg = montarMensagem({
+    titulo: "Atendimento de sinistro de trânsito",
+    tituloNegrito: true,
+    tipoNome: "Atendimento de sinistro de trânsito",
+    incluirDataHora: true,
+    data: "2026-12-14",
+    hora: "21:57",
+    viatura: "Não informada",
+    km: "12,500",
+    sentido: "",
+    sinistro: "Danos materiais",
+    local: "Rodovia SC-405, Florianópolis/SC",
+    observacao: "Relato policial posteriormente.",
+    geradoEm: "",
+    fotos: []
+  });
+
+  assert.equal(
+    msg,
+    [
+      "*ATENDIMENTO DE SINISTRO DE TRÂNSITO — DANOS MATERIAIS*",
+      "*DATA:* 14/12/2026",
+      "*HORA:* 21:57",
+      "*VIATURA:* Não informada",
+      "*LOCAL:* Rodovia SC-405, KM 12,500, Florianópolis/SC, Relato policial posteriormente."
+    ].join("\n")
+  );
+});
+
+test("limparMarcacao: remove * _ ~ ` do texto livre", () => {
+  assert.equal(limparMarcacao("custa *muito* _isso_ ~agora~ `x`"), "custa muito isso agora x");
+  assert.equal(limparMarcacao(""), "");
+});
+
+test("montarMensagem: asterisco digitado não quebra o negrito", () => {
+  const msg = montarMensagem({
+    titulo: "FISCALIZAÇÃO *ESPECIAL*",
+    tituloNegrito: true,
+    tipoNome: "Fiscalização de trânsito",
+    incluirDataHora: false,
+    data: "2026-12-14",
+    hora: "",
+    viatura: "PM-1234",
+    km: "",
+    sentido: "",
+    sinistro: "",
+    local: "Rodovia SC-405",
+    observacao: "trecho * interditado",
+    geradoEm: "",
+    fotos: []
+  });
+  assert.ok(msg.startsWith("*FISCALIZAÇÃO ESPECIAL*"));
+  assert.ok(msg.includes("*OBSERVAÇÃO:* trecho  interditado"));
+});
+
+test("linkWaMe: codifica quebras de linha e caracteres especiais", () => {
+  assert.equal(linkWaMe("a b\nç"), "https://wa.me/?text=a%20b%0A%C3%A7");
+});
+
+test("montarMensagem: KM junto do local em todos os tipos, sem linha de KM", () => {
+  const msg = montarMensagem({
+    titulo: "Fiscalização de trânsito",
+    tituloNegrito: true,
+    tipoNome: "Fiscalização de trânsito",
+    incluirDataHora: true,
+    data: "2026-12-14",
+    hora: "21:57",
+    viatura: "PM-1234",
+    km: "12,500",
+    sentido: "",
+    sinistro: "",
+    local: "Rodovia SC-405, Florianópolis/SC",
+    observacao: "4 abordagens.",
+    geradoEm: "",
+    fotos: []
+  });
+
+  assert.ok(msg.includes("*LOCAL:* Rodovia SC-405, KM 12,500, Florianópolis/SC"));
+  assert.ok(!msg.includes("*KM:*"));
+  assert.ok(msg.includes("*OBSERVAÇÃO:* 4 abordagens."));
 });

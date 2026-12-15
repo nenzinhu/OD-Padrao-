@@ -1,10 +1,11 @@
 import type { DadosRelatorio } from "@/lib/tipos";
-import { dataBR } from "@/lib/formato";
+import { dataBR, localComKm } from "@/lib/formato";
 
 /* Relatório pronto para ler, imprimir ou salvar em PDF. */
 export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
   const hora = dados.hora;
-  const local = dados.local;
+  // KM junto do local, numa frase só — sem campo separado de KM.
+  const local = localComKm(dados.local, dados.km);
 
   return (
     <section id="relatorio" className="relatorio" aria-live="polite">
@@ -43,12 +44,6 @@ export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
           <dt>Viatura</dt>
           <dd>{dados.viatura}</dd>
         </div>
-        {dados.km ? (
-          <div>
-            <dt>Km</dt>
-            <dd>{dados.km}</dd>
-          </div>
-        ) : null}
         {dados.sentido ? (
           <div>
             <dt>Sentido</dt>

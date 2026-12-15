@@ -12,7 +12,8 @@ import {
   type TipoOrdem
 } from "@/lib/tipos";
 import { agora, dataBR, formatarKm, formatarViatura } from "@/lib/formato";
-import { montarMensagem } from "@/lib/whatsapp";
+import { linkWaMe, montarMensagem } from "@/lib/whatsapp";
+import { compartilharComFotos, copiarTexto } from "@/lib/compartilha";
 import Relatorio from "./Relatorio";
 
 const TIPO_INICIAL: TipoOrdem = TIPOS[0];
@@ -41,9 +42,14 @@ export default function Formulario() {
   const [incluirDataHora, setIncluirDataHora] = useState(true);
   const [relatorio, setRelatorio] = useState<DadosRelatorio | null>(null);
   const [arrastando, setArrastando] = useState(false);
+  const [mostrarPrevia, setMostrarPrevia] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [avisoZap, setAvisoZap] = useState("");
 
   const refRelatorio = useRef<HTMLDivElement | null>(null);
   const refFotos = useRef<HTMLInputElement | null>(null);
+  const refEnvio = useRef(false);
+  const refAviso = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const a = agora();
@@ -59,7 +65,18 @@ export default function Formulario() {
 
   const tituloTexto = (titulo.trim() || tipo.titulo || tipo.nome).toUpperCase();
   const viaturaTexto = formatarViatura(viatura) || "Não informada";
-  const linkWhatsApp = `https://wa.me/?text=${encodeURIComponent(montarMensagem(montarDados()))}`;
+  // Linha do compartilhamento nativo: título + gravidade, como no WhatsApp.
+  const tituloShare = tipo.gravidades
+    ? `${tituloTexto} — ${gravidade}`.toUpperCase()
+    : tituloTexto;
+  const mensagemAtual = montarMensagem(montarDados());
+  const linkWhatsApp = linkWaMe(mensagemAtual);
+
+  function mostrarAvisoZap(texto: string) {
+    setAvisoZap(texto);
+    if (refAviso.current) clearTimeout(refAviso.current);
+    refAviso.current = setTimeout(() => setAvisoZap(""), 7000);
+  }
 
   function trocarTipo(id: string) {
     const novo = TIPOS.find((t) => t.id === id) ?? TIPO_INICIAL;
@@ -133,29 +150,45 @@ export default function Formulario() {
   }
 
   async function compartilhar() {
-    const texto = montarMensagem(montarDados());
+    if (refEnvio.current) return;
+    refEnvio.current = true;
+    setEnviando(true);
+    setAvisoZap("");
+    try {
+      const dados = montarDados();
+      const texto = montarMensagem(dados);
+      const resultado = await compartilharComFotos(texto, tituloShare, dados.fotos || fotos);
 
-    // No celular, envia texto e fotos pelo menu de compartilhar.
-    if (fotos.length && typeof navigator !== "undefined" && navigator.canShare) {
-      try {
-        const arquivos = await Promise.all(
-          fotos.map(async (foto, indice) => {
-            const blob = await (await fetch(foto.src)).blob();
-            const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
-            return new File([blob], `foto-${indice + 1}.${ext}`, { type: blob.type });
-          })
-        );
-        if (navigator.canShare({ files: arquivos })) {
-          await navigator.share({ text: texto, files: arquivos });
-          return;
-        }
-      } catch {
-        /* segue para o link do WhatsApp */
+      if (resultado === "compartilhado") return;
+      if (resultado === "cancelado") {
+        // O usuário fechou a folha nativa — não abre nada à força.
+        mostrarAvisoZap("Compartilhamento cancelado. Nada foi enviado.");
+        return;
       }
-    }
 
-    // Sem fotos, ou quando o envio de arquivos não funciona, abre o WhatsApp.
-    window.location.href = linkWhatsApp;
+      // Reserva: abre o WhatsApp; se o navegador bloquear a aba, copia o texto.
+      const nova = window.open(linkWaMe(texto), "_blank");
+      if (!nova || nova.closed || typeof nova.closed === "undefined") {
+        const copiou = await copiarTexto(texto);
+        mostrarAvisoZap(
+          copiou
+            ? "O navegador bloqueou a abertura do WhatsApp, mas o texto foi copiado. Cole na conversa e anexe as fotos."
+            : "O navegador bloqueou a abertura do WhatsApp. Toque em “Copiar texto”, cole na conversa e anexe as fotos."
+        );
+      }
+    } finally {
+      refEnvio.current = false;
+      setEnviando(false);
+    }
+  }
+
+  async function copiarMensagem() {
+    const copiou = await copiarTexto(montarMensagem(montarDados()));
+    mostrarAvisoZap(
+      copiou
+        ? "Texto copiado. Cole na conversa do WhatsApp e anexe as fotos."
+        : "Não foi possível copiar automaticamente. Abra a prévia, selecione o texto e copie."
+    );
   }
 
   function limpar() {
@@ -175,6 +208,8 @@ export default function Formulario() {
     setFotos([]);
     setIncluirDataHora(true);
     setRelatorio(null);
+    setMostrarPrevia(false);
+    setAvisoZap("");
   }
 
   return (
@@ -369,8 +404,11 @@ export default function Formulario() {
 
             <p className="dica">
               KM: máximo 99,000, sempre 3 casas após a vírgula; aceite ponto ou vírgula como
-              decimal (12.500 = 12,500). O sentido aparece na fiscalização de velocidade e na
-              reversão da pista. A hora é opcional em todos os tipos.
+              decimal (12.500 = 12,500). Em todos os tipos, o KM entra junto do local, numa
+              frase só (ex.: Rodovia SC-405, KM 12,500, Florianópolis/SC), sem linha separada.
+              O sentido aparece na fiscalização de velocidade e na reversão da pista; no
+              sinistro, a gravidade (danos materiais, com vítima ou com óbito) entra no título.
+              A hora é opcional em todos os tipos.
             </p>
           </section>
 
@@ -482,9 +520,52 @@ export default function Formulario() {
             </button>
           </div>
 
+          <div className="acoes-zap">
+            <button
+              type="button"
+              className="btn btn-zap"
+              onClick={() => void compartilhar()}
+              disabled={enviando}
+            >
+              {enviando ? "Preparando envio…" : "Enviar no WhatsApp com fotos"}
+            </button>
+            <button type="button" className="btn btn-fantasma" onClick={() => void copiarMensagem()}>
+              Copiar texto
+            </button>
+            <button
+              type="button"
+              className="btn btn-fantasma"
+              onClick={() => setMostrarPrevia((atual) => !atual)}
+              aria-expanded={mostrarPrevia}
+            >
+              {mostrarPrevia ? "Ocultar prévia" : "Ver prévia da mensagem"}
+            </button>
+          </div>
+
+          {mostrarPrevia ? (
+            <div className="previa-zap">
+              <div className="previa-balao">
+                <pre>{mensagemAtual}</pre>
+              </div>
+              <p className="dica">
+                {mensagemAtual.length} caracteres
+                {fotos.length ? ` · ${fotos.length} foto(s) anexada(s)` : " · sem fotos"}.
+                {fotos.length
+                  ? " No celular, o envio com fotos leva o texto e as imagens juntos."
+                  : " Anexe as fotos na conversa do WhatsApp."}
+              </p>
+            </div>
+          ) : null}
+
+          {avisoZap ? (
+            <p className="aviso-zap" role="status" aria-live="polite">
+              {avisoZap}
+            </p>
+          ) : null}
+
           <p className="dica no-print">
-            No WhatsApp, anexe as fotos na conversa. O botão envia o texto e, no celular, também
-            oferece as fotos.
+            No WhatsApp, anexe as fotos na conversa. “Enviar no WhatsApp com fotos” leva texto
+            e imagens juntos no celular; “Copiar texto” cola na conversa manualmente.
           </p>
         </form>
 

@@ -76,8 +76,16 @@
             <span>Sentido</span>
             <select id="sentido" name="sentido"></select>
           </label>
+          <label class="field" id="campo-sinistro" hidden>
+            <span>Sinistro</span>
+            <select id="sinistro" name="sinistro">
+              <option value="Danos materiais">Danos materiais</option>
+              <option value="Com vítima">Com vítima</option>
+              <option value="Com óbito">Com óbito</option>
+            </select>
+          </label>
         </div>
-        <p class="hint hint-km">KM: máximo 99,000, sempre 3 casas após a vírgula. O sentido aparece na fiscalização de velocidade e na reversão da pista. A hora é opcional em todos os tipos.</p>
+        <p class="hint hint-km">KM: máximo 99,000, sempre 3 casas após a vírgula. O sentido aparece na fiscalização de velocidade e na reversão da pista. No sinistro, a gravidade (danos materiais, com vítima ou com óbito) entra no título e o KM entra no local. A hora é opcional em todos os tipos.</p>
       </section>
 
       <section class="card card-texto">
@@ -111,7 +119,17 @@
         <button id="btn-whatsapp" class="btn btn-zap" type="button">Enviar no WhatsApp</button>
         <button id="btn-limpar" class="btn btn-ghost" type="button">Limpar tudo</button>
       </div>
-      <p class="hint aviso no-print">No WhatsApp, anexe as fotos na conversa. O botão envia o texto e, no celular, também oferece as fotos.</p>
+      <div class="acoes-zap">
+        <button id="btn-zap-fotos" class="btn btn-zap" type="button">Enviar no WhatsApp com fotos</button>
+        <button id="btn-copiar" class="btn btn-ghost" type="button">Copiar texto</button>
+        <button id="btn-previa" class="btn btn-ghost" type="button" aria-expanded="false">Ver prévia da mensagem</button>
+      </div>
+      <div id="previa-zap" class="previa-zap" hidden>
+        <div class="previa-balao"><pre id="previa-texto"></pre></div>
+        <p id="previa-info" class="hint"></p>
+      </div>
+      <p id="aviso-zap" class="aviso-zap" role="status" aria-live="polite" hidden></p>
+      <p class="hint aviso no-print">No WhatsApp, anexe as fotos na conversa. “Enviar no WhatsApp com fotos” leva texto e imagens juntos no celular; “Copiar texto” cola na conversa manualmente.</p>
     </form>
 
     <section id="relatorio" class="report" aria-live="polite" hidden></section>

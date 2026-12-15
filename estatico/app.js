@@ -12,6 +12,12 @@ const TIPOS = [
     local: "Rodovia SC-405"
   },
   {
+    id: "sinistro-transito",
+    nome: "Atendimento de sinistro de trânsito",
+    local: "Rodovia SC-405, Florianópolis/SC",
+    obs: "Relato policial posteriormente."
+  },
+  {
     id: "reversao-sc405",
     nome: "Reversão da pista SC-405",
     local: "Rodovia SC-405 — trecho com pista reversível"
@@ -71,6 +77,7 @@ const GRUPOS = {
   "fiscalizacao-velocidade": "Fiscalização",
   "ronda-aeroporto": "Fiscalização",
   "ponto-p115": "Fiscalização",
+  "sinistro-transito": "Sinistro",
   "reversao-sc405": "Operação de pista",
   "ponte-fechamento-manutencao": "Ponte Hercílio Luz",
   "ponte-fechamento-pedestres": "Ponte Hercílio Luz",
@@ -91,6 +98,8 @@ const el = {
   tipo: $("tipo"),
   sentido: $("sentido"),
   campoSentido: $("campo-sentido"),
+  sinistro: $("sinistro"),
+  campoSinistro: $("campo-sinistro"),
   rowLocal: $("row-local"),
   local: $("local"),
   observacao: $("observacao"),
@@ -101,12 +110,22 @@ const el = {
   relatorio: $("relatorio"),
   btnGerar: $("btn-gerar"),
   btnWhats: $("btn-whatsapp"),
+  btnZapFotos: $("btn-zap-fotos"),
+  btnCopiar: $("btn-copiar"),
+  btnPrevia: $("btn-previa"),
+  previaZap: $("previa-zap"),
+  previaTexto: $("previa-texto"),
+  previaInfo: $("previa-info"),
+  avisoZap: $("aviso-zap"),
   btnLimpar: $("btn-limpar"),
   btnImprimirTopo: $("btn-imprimir-topo")
 };
 
 let fotos = [];
 let localEditado = false;
+let enviandoZap = false;
+let avisoTimer = null;
+let mostrarPrevia = false;
 
 /* ---------- utilidades ---------- */
 
@@ -155,14 +174,39 @@ const formatarKm = (valor, completar) => {
 
 const kmAtual = () => formatarKm(el.km.value, true);
 
+/* KM junto do local, numa frase só. Sem local, fica só "KM ...". */
+const localComKm = (local, km) => {
+  const l = String(local == null ? "" : local).trim();
+  const k = String(km == null ? "" : km).trim();
+  if (!k) return l;
+  if (l.includes(k)) return l;
+  if (!l) return `KM ${k}`;
+  const sep = l.indexOf(",");
+  return sep >= 0
+    ? `${l.slice(0, sep).trim()}, KM ${k}, ${l.slice(sep + 1).trim()}`
+    : `${l}, KM ${k}`;
+};
+
 const tipoAtual = () => TIPOS.find((t) => t.id === el.tipo.value) || TIPOS[0];
 
 const sentidosDoTipo = () => SENTIDOS[tipoAtual().id] || null;
 
 const sentidoAtual = () => (sentidosDoTipo() ? el.sentido.value : "");
 
-const tituloTexto = () =>
-  (el.titulo.value.trim() || tipoAtual().titulo || tipoAtual().nome).toUpperCase();
+const ehSinistro = () => tipoAtual().id === "sinistro-transito";
+
+const sinistroAtual = () => (ehSinistro() ? el.sinistro.value : "");
+
+/* Remove marcadores do WhatsApp (* _ ~ `) do texto livre digitado. */
+const limparMarcacao = (s) => String(s == null ? "" : s).replace(/[*_~`]/g, "");
+
+const tituloTexto = () => {
+  const base = limparMarcacao(
+    el.titulo.value.trim() || tipoAtual().titulo || tipoAtual().nome
+  ).toUpperCase();
+  const sinistro = sinistroAtual();
+  return sinistro ? `${base} — ${sinistro}`.toUpperCase() : base;
+};
 
 /* Local do tipo, com o KM no lugar do marcador {km}. */
 const localDoTipo = (t) =>
@@ -245,7 +289,8 @@ function aplicarTipo() {
   }
   el.local.value = localDoTipo(t);
   el.campoSentido.hidden = !comSentido;
-  el.rowLocal.classList.toggle("com-sentido", comSentido);
+  el.campoSinistro.hidden = !ehSinistro();
+  el.rowLocal.classList.toggle("com-sentido", comSentido || ehSinistro());
   el.relatorio.hidden = true;
 }
 
@@ -279,6 +324,7 @@ function adicionarFotos(files) {
         src: leitor.result
       });
       renderFotos();
+      atualizarPrevia();
     };
     leitor.readAsDataURL(file);
   });
@@ -304,6 +350,7 @@ function renderFotos() {
     btn.addEventListener("click", () => {
       fotos = fotos.filter((x) => x.id !== f.id);
       renderFotos();
+      atualizarPrevia();
     });
 
     const cap = document.createElement("figcaption");
@@ -323,14 +370,12 @@ function gerarRelatorio(ev) {
 
   const t = tipoAtual();
   const titulo = tituloTexto();
-  const local = el.local.value.trim() || t.local;
+  const local = localComKm(el.local.value.trim() || t.local, kmAtual());
   const viatura = viaturaTexto();
-  const km = kmAtual();
   const sentido = sentidoAtual();
   const observacao = el.observacao.value.trim();
   const negrito = el.tituloNegrito.checked;
   const geradoEm = new Date().toLocaleString("pt-BR");
-  const kmNoLocal = !!km && local.includes(km);
 
   const galeria = fotos.length
     ? `<h3>Registro fotográfico (${fotos.length})</h3>
@@ -356,8 +401,8 @@ function gerarRelatorio(ev) {
       <div><dt>Data</dt><dd>${esc(dataBR(el.data.value)) || "—"}</dd></div>
       ${el.hora.value ? `<div><dt>Hora de início</dt><dd>${esc(el.hora.value)}</dd></div>` : ""}
       <div><dt>Viatura</dt><dd>${esc(viatura)}</dd></div>
-      ${km && !kmNoLocal ? `<div><dt>Km</dt><dd>${esc(km)}</dd></div>` : ""}
       ${sentido ? `<div><dt>Sentido</dt><dd>${esc(sentido)}</dd></div>` : ""}
+      ${sinistroAtual() ? `<div><dt>Sinistro</dt><dd>${esc(sinistroAtual())}</dd></div>` : ""}
       ${local ? `<div><dt>Local</dt><dd>${esc(local)}</dd></div>` : ""}
     </dl>
 
@@ -383,11 +428,12 @@ function mensagemWhatsApp() {
   const t = tipoAtual();
   const titulo = tituloTexto();
   const cabecalho = el.tituloNegrito.checked ? `*${titulo}*` : titulo;
-  const local = el.local.value.trim() || localDoTipo(t);
-  const km = kmAtual();
+  const local = localComKm(
+    limparMarcacao(el.local.value.trim() || localDoTipo(t)),
+    kmAtual()
+  );
   const sentido = sentidoAtual();
-  const observacao = el.observacao.value.trim();
-  const kmNoLocal = !!km && local.includes(km);
+  const observacao = limparMarcacao(el.observacao.value.trim());
 
   const linhas = [cabecalho];
 
@@ -397,39 +443,187 @@ function mensagemWhatsApp() {
   }
 
   linhas.push(`*VIATURA:* ${viaturaTexto()}`);
-
-  if (km && !kmNoLocal) linhas.push(`*KM:* ${km}`);
   if (sentido) linhas.push(`*SENTIDO:* ${sentido}`);
-  if (local) linhas.push(`*LOCAL:* ${local}`);
 
-  if (observacao) linhas.push(`*OBSERVAÇÃO:* ${observacao}`);
+  // Em todos os tipos: KM junto do local, numa frase só, sem linha separada.
+  // No sinistro, a observação também entra nessa mesma linha.
+  if (local) {
+    const texto = ehSinistro() && observacao ? `${local}, ${observacao}` : local;
+    linhas.push(`*LOCAL:* ${texto}`);
+  }
+
+  if (!ehSinistro() && observacao) linhas.push(`*OBSERVAÇÃO:* ${observacao}`);
 
   return linhas.join("\n");
 }
 
-async function compartilhar() {
-  const texto = mensagemWhatsApp();
+/* ---------- compartilhar no WhatsApp ---------- */
 
-  // No celular, tenta enviar texto e fotos juntos pelo menu de compartilhar.
-  if (fotos.length && navigator.canShare) {
-    try {
-      const arquivos = await Promise.all(
-        fotos.map(async (f, i) => {
-          const blob = await (await fetch(f.src)).blob();
-          const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
-          return new File([blob], `foto-${i + 1}.${ext}`, { type: blob.type });
-        })
-      );
-      if (navigator.canShare({ files: arquivos })) {
-        await navigator.share({ text: texto, files: arquivos });
+const MAX_LADO_FOTO = 1600;
+
+function mostrarAvisoZap(texto) {
+  el.avisoZap.textContent = texto;
+  el.avisoZap.hidden = false;
+  if (avisoTimer) clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => {
+    el.avisoZap.hidden = true;
+  }, 7000);
+}
+
+function atualizarPrevia() {
+  if (!mostrarPrevia) return;
+  const texto = mensagemWhatsApp();
+  el.previaTexto.textContent = texto;
+  el.previaInfo.textContent =
+    `${texto.length} caracteres` +
+    (fotos.length ? ` · ${fotos.length} foto(s) anexada(s)` : " · sem fotos");
+}
+
+function alternarPrevia() {
+  mostrarPrevia = !mostrarPrevia;
+  el.previaZap.hidden = !mostrarPrevia;
+  el.btnPrevia.setAttribute("aria-expanded", String(mostrarPrevia));
+  el.btnPrevia.textContent = mostrarPrevia ? "Ocultar prévia" : "Ver prévia da mensagem";
+  if (mostrarPrevia) atualizarPrevia();
+}
+
+/* Converte a foto para envio: lado maior até 1600px, JPEG. Cai para a original se falhar. */
+function fotoParaShare(foto, indice) {
+  const nomeBase = `foto-${indice + 1}`;
+  const original = async () => {
+    const blob = await (await fetch(foto.src)).blob();
+    const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+    return new File([blob], `${nomeBase}.${ext}`, { type: blob.type || "image/jpeg" });
+  };
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const largura = img.naturalWidth || img.width;
+      const altura = img.naturalHeight || img.height;
+      if (!largura || !altura) {
+        resolve(original());
         return;
       }
-    } catch (e) {
-      /* segue para o link do WhatsApp */
-    }
-  }
+      const escala = Math.min(1, MAX_LADO_FOTO / Math.max(largura, altura));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(largura * escala));
+      canvas.height = Math.max(1, Math.round(altura * escala));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(original());
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        resolve(blob ? new File([blob], `${nomeBase}.jpg`, { type: "image/jpeg" }) : original());
+      }, "image/jpeg", 0.85);
+    };
+    img.onerror = () => resolve(original());
+    img.src = foto.src;
+  });
+}
 
-  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank");
+/* Copia texto para a área de transferência (com reserva para navegadores antigos). */
+async function copiarTexto(texto) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    }
+  } catch (e) {
+    /* segue para a reserva */
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = texto;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(area);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+/* Compartilha pelo menu nativo. Retorna "compartilhado", "cancelado" ou "indisponivel". */
+async function compartilharNativo(texto, titulo) {
+  if (!("share" in navigator)) return "indisponivel";
+  const pode = (data) => typeof navigator.canShare !== "function" || navigator.canShare(data);
+
+  try {
+    if (fotos.length) {
+      const arquivos = await Promise.all(fotos.map((f, i) => fotoParaShare(f, i)));
+      if (pode({ files: arquivos })) {
+        await navigator.share({ title: titulo, text: texto, files: arquivos });
+        return "compartilhado";
+      }
+      if (pode({ text: texto })) {
+        await navigator.share({ title: titulo, text: texto });
+        return "compartilhado";
+      }
+      return "indisponivel";
+    }
+
+    if (pode({ text: texto })) {
+      await navigator.share({ title: titulo, text: texto });
+      return "compartilhado";
+    }
+    return "indisponivel";
+  } catch (erro) {
+    return erro && erro.name === "AbortError" ? "cancelado" : "indisponivel";
+  }
+}
+
+async function compartilhar() {
+  if (enviandoZap) return;
+  enviandoZap = true;
+  el.btnWhats.disabled = true;
+  el.btnZapFotos.disabled = true;
+  el.btnZapFotos.textContent = "Preparando envio…";
+  el.avisoZap.hidden = true;
+
+  try {
+    const texto = mensagemWhatsApp();
+    const resultado = await compartilharNativo(texto, tituloTexto());
+
+    if (resultado === "cancelado") {
+      mostrarAvisoZap("Compartilhamento cancelado. Nada foi enviado.");
+      return;
+    }
+    if (resultado === "compartilhado") return;
+
+    const nova = window.open(
+      `https://wa.me/?text=${encodeURIComponent(texto)}`,
+      "_blank"
+    );
+    if (!nova || nova.closed) {
+      const copiou = await copiarTexto(texto);
+      mostrarAvisoZap(
+        copiou
+          ? "O navegador bloqueou a abertura do WhatsApp, mas o texto foi copiado. Cole na conversa e anexe as fotos."
+          : "O navegador bloqueou a abertura do WhatsApp. Toque em “Copiar texto”, cole na conversa e anexe as fotos."
+      );
+    }
+  } finally {
+    enviandoZap = false;
+    el.btnWhats.disabled = false;
+    el.btnZapFotos.disabled = false;
+    el.btnZapFotos.textContent = "Enviar no WhatsApp com fotos";
+  }
+}
+
+async function copiarMensagem() {
+  const copiou = await copiarTexto(mensagemWhatsApp());
+  mostrarAvisoZap(
+    copiou
+      ? "Texto copiado. Cole na conversa do WhatsApp e anexe as fotos."
+      : "Não foi possível copiar automaticamente. Abra a prévia, selecione o texto e copie."
+  );
 }
 
 function limparTudo() {
@@ -445,6 +639,8 @@ function limparTudo() {
   renderFotos();
   el.relatorio.hidden = true;
   el.relatorio.innerHTML = "";
+  el.avisoZap.hidden = true;
+  if (mostrarPrevia) alternarPrevia();
 }
 
 /* ---------- eventos ---------- */
@@ -494,12 +690,14 @@ el.tituloNegrito.addEventListener("change", () => {
   el.relatorio.hidden = true;
 });
 
-["local", "data", "hora", "viatura", "sentido"].forEach((k) => {
+["local", "data", "hora", "viatura", "sentido", "sinistro", "observacao"].forEach((k) => {
   el[k].addEventListener("input", () => {
     el.relatorio.hidden = true;
+    atualizarPrevia();
   });
   el[k].addEventListener("change", () => {
     el.relatorio.hidden = true;
+    atualizarPrevia();
   });
 });
 
@@ -521,6 +719,9 @@ el.dropzone.addEventListener("drop", (e) => {
 
 el.form.addEventListener("submit", gerarRelatorio);
 el.btnWhats.addEventListener("click", compartilhar);
+el.btnZapFotos.addEventListener("click", compartilhar);
+el.btnCopiar.addEventListener("click", copiarMensagem);
+el.btnPrevia.addEventListener("click", alternarPrevia);
 el.btnLimpar.addEventListener("click", limparTudo);
 el.btnImprimirTopo.addEventListener("click", () => {
   if (el.relatorio.hidden) gerarRelatorio();

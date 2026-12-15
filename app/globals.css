@@ -466,6 +466,57 @@ select {
   color: var(--texto);
 }
 
+.btn-zap:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* ---------- compartilhar no WhatsApp ---------- */
+
+.acoes-zap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.acoes-zap .btn {
+  flex: 1;
+  min-width: 160px;
+}
+
+.previa-zap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.previa-balao {
+  background: #e7ffdb;
+  border: 1px solid #b8e6a3;
+  border-radius: 16px 16px 4px 16px;
+  padding: 14px 16px;
+}
+
+.previa-balao pre {
+  margin: 0;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.aviso-zap {
+  margin: 0;
+  padding: 11px 14px;
+  background: #fff7e6;
+  border: 1px solid #f0d48a;
+  border-radius: 12px;
+  color: #6b4e00;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
 /* ---------- relatório ---------- */
 
 .relatorio {
