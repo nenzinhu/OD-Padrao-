@@ -885,3 +885,45 @@ if ("serviceWorker" in navigator) {
     /* sem service worker o app continua funcionando online */
   });
 }
+
+/* Botão "Instalar app": Android/Chrome abre a instalação nativa;
+   iPhone/Safari mostra o passo a passo. Já instalado, o botão some. */
+(function instalarPwa() {
+  const btn = $("btn-instalar");
+  const dica = $("instalar-dica");
+  if (!btn || !dica) return;
+
+  const jaInstalado =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+  if (jaInstalado) {
+    btn.hidden = true;
+    return;
+  }
+
+  let eventoInstalar = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    eventoInstalar = e;
+  });
+  window.addEventListener("appinstalled", () => {
+    btn.hidden = true;
+    dica.hidden = true;
+    eventoInstalar = null;
+  });
+
+  btn.addEventListener("click", async () => {
+    if (eventoInstalar) {
+      await eventoInstalar.prompt();
+      const escolha = await eventoInstalar.userChoice;
+      if (escolha.outcome === "accepted") btn.hidden = true;
+      eventoInstalar = null;
+      return;
+    }
+    const ehIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    dica.textContent = ehIos
+      ? "No Safari, toque em Compartilhar (⬆️) e depois em “Adicionar à Tela de Início”."
+      : "Abra o menu do navegador (⋮) e toque em “Instalar app” ou “Adicionar à tela inicial”.";
+    dica.hidden = !dica.hidden;
+  });
+})();

@@ -3,14 +3,17 @@
  * internet, o app abre e funciona offline. Só os arquivos do app ficam
  * em cache; os dados do formulário nunca saem do aparelho.
  */
-const CACHE = "padrao-od-estatico-v1";
+const CACHE = "padrao-od-estatico-v2";
 const ESSENCIAIS = [
   "./",
   "index.html",
   "styles.css",
   "app.js",
   "favicon.svg",
-  "manifest.webmanifest"
+  "manifest.webmanifest",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-512.png"
 ];
 
 self.addEventListener("install", (ev) => {

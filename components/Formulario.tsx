@@ -22,6 +22,7 @@ import {
 } from "@/lib/observacao";
 import { compartilharComFotos, copiarTexto } from "@/lib/compartilha";
 import Relatorio from "./Relatorio";
+import InstalarApp from "./InstalarApp";
 
 const TIPO_INICIAL: TipoOrdem = TIPOS[0];
 
@@ -247,6 +248,7 @@ export default function Formulario() {
             </div>
           </div>
           <span className="topo-tag">Fiscalização de trânsito</span>
+          <InstalarApp />
         </div>
       </header>
 

@@ -1,5 +1,6 @@
 /* Servidor estático mínimo para desenvolvimento local. */
 import { resolve, sep } from "node:path";
+import { ICONES_PNG } from "./icones.js";
 
 const raiz = import.meta.dir;
 const porta = 8123;
@@ -11,6 +12,13 @@ Bun.serve({
     const url = new URL(req.url);
     let caminho = decodeURIComponent(url.pathname);
     if (caminho === "/") caminho = "/index.html";
+
+    // Ícones PNG do PWA ficam em base64 no icones.js (sem binário no repo).
+    if (ICONES_PNG[caminho]) {
+      return new Response(Buffer.from(ICONES_PNG[caminho], "base64"), {
+        headers: { "content-type": "image/png" }
+      });
+    }
 
     // Resolve o caminho dentro da raiz e recusa qualquer coisa fora dela
     // (ex.: "/../package.json"), para não servir arquivos do resto do repo.
