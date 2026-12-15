@@ -641,3 +641,15 @@ input:focus, select:focus, textarea:focus {
   border-radius: 10px;
   padding: 10px 12px;
 }
+
+/* Acesso rápido por tipo (mesmos atalhos da tela inicial). */
+.atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.atalho {
+  font: inherit; font-size: 0.9rem; font-weight: 700; color: var(--azul);
+  background: var(--branco); border: 1.5px solid #b9d2ee; border-radius: 12px;
+  padding: 12px 4px; min-height: 48px; cursor: pointer; box-shadow: var(--sombra);
+}
+.atalho.ativo { background: var(--azul); border-color: var(--azul); color: #fff; }
+@media (min-width: 960px) {
+  .atalhos { grid-column: 1 / -1; }
+}

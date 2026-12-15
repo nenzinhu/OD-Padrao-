@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { ATALHOS_TIPO } from "../lib/atalhos";
 
 /* Manifesto do PWA: instalar na tela inicial e abrir como app. */
 export default function manifest(): MetadataRoute.Manifest {
@@ -14,6 +15,14 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "portrait",
     background_color: "#eef3f9",
     theme_color: "#14457a",
+    // Segurar o ícone na tela inicial (Android) abre direto no tipo.
+    shortcuts: ATALHOS_TIPO.map((atalho) => ({
+      name: atalho.nome,
+      short_name: atalho.nome,
+      description: atalho.descricao,
+      url: `/?tipo=${atalho.tipoId}`,
+      icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }]
+    })),
     icons: [
       {
         src: "/icon-192.png",

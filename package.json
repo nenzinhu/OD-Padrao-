@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON lib/formato.test.mts lib/observacao.test.mts"
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON lib/formato.test.mts lib/observacao.test.mts lib/atalhos.test.mts"
   },
   "dependencies": {
     "next": "^15.5.7",

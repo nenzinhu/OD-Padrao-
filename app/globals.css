@@ -1196,3 +1196,31 @@ select {
     margin: 16mm;
   }
 }
+
+/* ---------- acesso rápido por tipo ---------- */
+
+.atalhos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.atalho {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--azul);
+  background: var(--branco);
+  border: 1.5px solid #b9d2ee;
+  border-radius: 12px;
+  padding: 12px 4px;
+  min-height: 48px;
+  cursor: pointer;
+  box-shadow: var(--sombra);
+}
+
+.atalho.ativo {
+  background: var(--azul);
+  border-color: var(--azul);
+  color: #fff;
+}

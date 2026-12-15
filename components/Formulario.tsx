@@ -21,6 +21,7 @@ import {
   observacaoFinal
 } from "@/lib/observacao";
 import { compartilharComFotos, copiarTexto } from "@/lib/compartilha";
+import { ATALHOS_TIPO, tipoDoAtalho } from "@/lib/atalhos";
 import Relatorio from "./Relatorio";
 import InstalarApp from "./InstalarApp";
 
@@ -74,6 +75,10 @@ export default function Formulario() {
     } catch {
       /* sem localStorage o card continua editável, só não persiste */
     }
+    // Atalho da tela inicial: /?tipo=sinistro-transito já abre no tipo.
+    const tipoAtalho = tipoDoAtalho(window.location.search);
+    if (tipoAtalho) trocarTipo(tipoAtalho);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function trocarViatura(valor: string) {
@@ -305,6 +310,20 @@ export default function Formulario() {
               />
             </label>
           </section>
+
+          <nav className="atalhos" aria-label="Acesso rápido por tipo">
+            {ATALHOS_TIPO.map((atalho) => (
+              <button
+                key={atalho.tipoId}
+                type="button"
+                className={`atalho${tipoId === atalho.tipoId ? " ativo" : ""}`}
+                aria-pressed={tipoId === atalho.tipoId}
+                onClick={() => trocarTipo(atalho.tipoId)}
+              >
+                {atalho.nome}
+              </button>
+            ))}
+          </nav>
 
           <section className="cartao">
             <h2>

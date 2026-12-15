@@ -406,6 +406,15 @@ function preencherTipos() {
     .join("");
 }
 
+/* Atalhos por tipo: acesso rápido e ?tipo= da tela inicial. */
+function renderAtalhos() {
+  document.querySelectorAll(".atalho").forEach((btn) => {
+    const ativo = btn.dataset.tipo === el.tipo.value;
+    btn.classList.toggle("ativo", ativo);
+    btn.setAttribute("aria-pressed", String(ativo));
+  });
+}
+
 function iniciar() {
   restaurarViatura();
   preencherTipos();
@@ -414,7 +423,12 @@ function iniciar() {
   el.data.value = a.data;
   el.hora.value = a.hora;
 
+  const tipoAtalho = new URLSearchParams(window.location.search).get("tipo");
+  if (tipoAtalho && TIPOS.some((t) => t.id === tipoAtalho)) {
+    el.tipo.value = tipoAtalho;
+  }
   aplicarTipo(true);
+  renderAtalhos();
 }
 
 function preencherSentidos() {
@@ -817,6 +831,7 @@ function limparTudo() {
   localEditado = false;
   fotos = [];
   aplicarTipo(true);
+  renderAtalhos();
   renderFotos();
   el.relatorio.hidden = true;
   el.relatorio.innerHTML = "";
@@ -826,7 +841,18 @@ function limparTudo() {
 
 /* ---------- eventos ---------- */
 
-el.tipo.addEventListener("change", aplicarTipo);
+el.tipo.addEventListener("change", () => {
+  aplicarTipo();
+  renderAtalhos();
+});
+document.querySelectorAll(".atalho").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    el.tipo.value = btn.dataset.tipo;
+    aplicarTipo();
+    renderAtalhos();
+    atualizarPrevia();
+  });
+});
 
 el.sentido.addEventListener("change", () => {
   aplicarKmDoSentido();
