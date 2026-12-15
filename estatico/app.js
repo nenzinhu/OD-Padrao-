@@ -95,6 +95,8 @@ const el = {
   hora: $("hora"),
   incluirDataHora: $("incluir-data-hora"),
   viatura: $("viatura"),
+  cardViatura: $("card-viatura"),
+  viaturaDica: $("viatura-dica"),
   km: $("km"),
   tipo: $("tipo"),
   sentido: $("sentido"),
@@ -226,6 +228,40 @@ const tituloTexto = () => {
 /* Local do tipo, com o KM no lugar do marcador {km}. */
 const localDoTipo = (t) =>
   t.local.replace(/\{km\}/g, kmAtual() || "XX,XXX");
+
+/* Card fixo: só o número da viatura, salvo neste aparelho. */
+const CHAVE_VIATURA = "padrao-od:viatura";
+const numeroViatura = (valor) => String(valor || "").replace(/\D/g, "").slice(0, 6);
+
+function atualizarCardViatura() {
+  const numero = numeroViatura(el.viatura.value);
+  if (el.cardViatura) el.cardViatura.classList.toggle("vazia", !numero);
+  if (el.viaturaDica) {
+    el.viaturaDica.textContent = numero
+      ? "Fixa neste aparelho — só altere ao trocar de viatura."
+      : "Informe o número: ele fica fixo neste aparelho.";
+  }
+  return numero;
+}
+
+function salvarViatura() {
+  const numero = atualizarCardViatura();
+  try {
+    if (numero) localStorage.setItem(CHAVE_VIATURA, numero);
+    else localStorage.removeItem(CHAVE_VIATURA);
+  } catch (e) {
+    /* sem localStorage o card continua editável, só não persiste */
+  }
+}
+
+function restaurarViatura() {
+  try {
+    el.viatura.value = numeroViatura(localStorage.getItem(CHAVE_VIATURA) || "");
+  } catch (e) {
+    /* idem */
+  }
+  atualizarCardViatura();
+}
 
 /* Viatura sempre com o prefixo PM-. */
 const formatarViatura = (valor) => {
@@ -371,6 +407,7 @@ function preencherTipos() {
 }
 
 function iniciar() {
+  restaurarViatura();
   preencherTipos();
 
   const a = agora();
@@ -770,6 +807,8 @@ async function copiarMensagem() {
 
 function limparTudo() {
   el.form.reset();
+  // A viatura do card fixo não é apagada: só muda ao trocar de viatura.
+  restaurarViatura();
   const a = agora();
   el.data.value = a.data;
   el.hora.value = a.hora;
@@ -815,17 +854,12 @@ el.local.addEventListener("input", () => {
 });
 
 el.viatura.addEventListener("input", () => {
-  const formatado = formatarViatura(el.viatura.value);
-  if (formatado !== el.viatura.value) {
-    el.viatura.value = formatado;
-    try {
-      el.viatura.setSelectionRange(formatado.length, formatado.length);
-    } catch (e) {
-      /* campo sem foco em alguns navegadores */
-    }
-  }
+  const numero = numeroViatura(el.viatura.value);
+  if (numero !== el.viatura.value) el.viatura.value = numero;
+  salvarViatura();
   el.relatorio.hidden = true;
 });
+el.viatura.addEventListener("focus", () => el.viatura.select());
 
 el.titulo.addEventListener("input", normalizarTitulo);
 el.tituloNegrito.addEventListener("change", () => {

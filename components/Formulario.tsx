@@ -11,7 +11,7 @@ import {
   type Foto,
   type TipoOrdem
 } from "@/lib/tipos";
-import { agora, dataBR, formatarKm, formatarViatura } from "@/lib/formato";
+import { agora, dataBR, formatarKm, formatarViatura, numeroViatura } from "@/lib/formato";
 import { linkWaMe, montarMensagem } from "@/lib/whatsapp";
 import {
   CHECKLIST_SINISTRO,
@@ -25,6 +25,9 @@ import Relatorio from "./Relatorio";
 import InstalarApp from "./InstalarApp";
 
 const TIPO_INICIAL: TipoOrdem = TIPOS[0];
+
+/** Card fixo: o número da viatura fica salvo neste aparelho. */
+const CHAVE_VIATURA = "padrao-od:viatura";
 
 const novoId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -65,7 +68,25 @@ export default function Formulario() {
     const a = agora();
     setData(a.data);
     setHora(a.hora);
+    try {
+      const salva = window.localStorage.getItem(CHAVE_VIATURA);
+      if (salva) setViatura(numeroViatura(salva));
+    } catch {
+      /* sem localStorage o card continua editável, só não persiste */
+    }
   }, []);
+
+  function trocarViatura(valor: string) {
+    const numero = numeroViatura(valor);
+    setViatura(numero);
+    setRelatorio(null);
+    try {
+      if (numero) window.localStorage.setItem(CHAVE_VIATURA, numero);
+      else window.localStorage.removeItem(CHAVE_VIATURA);
+    } catch {
+      /* idem: não bloqueia o preenchimento */
+    }
+  }
 
   useEffect(() => {
     if (relatorio) {
@@ -220,7 +241,7 @@ export default function Formulario() {
     setTituloNegrito(true);
     setData(a.data);
     setHora(a.hora);
-    setViatura("");
+    // A viatura do card fixo não é apagada: só muda ao trocar de viatura.
     setKm("");
     setSentido("");
     setGravidade("");
@@ -259,6 +280,32 @@ export default function Formulario() {
         </p>
 
         <form className="layout no-print" onSubmit={gerar} noValidate>
+          <section className={`cartao cartao-viatura${viatura ? "" : " vazia"}`}>
+            <div className="viatura-txt">
+              <strong>Viatura</strong>
+              <span>
+                {viatura
+                  ? "Fixa neste aparelho — só altere ao trocar de viatura."
+                  : "Informe o número: ele fica fixo neste aparelho."}
+              </span>
+            </div>
+            <label className="viatura-fixa">
+              <span aria-hidden="true">PM-</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={viatura}
+                onChange={(ev) => trocarViatura(ev.target.value)}
+                onFocus={(ev) => ev.target.select()}
+                placeholder="0000"
+                autoComplete="off"
+                maxLength={6}
+                aria-label="Número da viatura"
+              />
+            </label>
+          </section>
+
           <section className="cartao">
             <h2>
               <span className="num">1</span>Identificação
@@ -293,7 +340,7 @@ export default function Formulario() {
               </div>
             </label>
 
-            <div className="grid grid-3">
+            <div className="grid grid-data-hora">
               <label className="campo">
                 <span>Data</span>
                 <input
@@ -314,22 +361,6 @@ export default function Formulario() {
                     setHora(ev.target.value);
                     setRelatorio(null);
                   }}
-                />
-              </label>
-              <label className="campo">
-                <span>Viatura</span>
-                <input
-                  type="text"
-                  value={viatura}
-                  onChange={(ev) => {
-                    setViatura(ev.target.value);
-                    setRelatorio(null);
-                  }}
-                  onBlur={(ev) => setViatura(formatarViatura(ev.target.value))}
-                  placeholder="1234"
-                  autoComplete="off"
-                  maxLength={12}
-                  title="O PM- é incluído automaticamente"
                 />
               </label>
             </div>

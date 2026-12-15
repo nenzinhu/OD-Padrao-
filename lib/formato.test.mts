@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dataBR, formatarKm, formatarViatura, localComKm } from "./formato.ts";
+import { dataBR, formatarKm, formatarViatura, localComKm, numeroViatura } from "./formato.ts";
 import { linkWaMe, limparMarcacao, montarMensagem } from "./whatsapp.ts";
 import { TIPOS } from "./tipos.ts";
 
@@ -236,4 +236,13 @@ test("ronda-aeroporto: aeroporto só no local, sem repetir no título/observaç�
       "*OBSERVAÇÃO:* Fiscalização com foco em veículos estacionados de forma irregular no acostamento."
     ].join("\n")
   );
+});
+
+test("numeroViatura: card fixo guarda só os dígitos", () => {
+  assert.equal(numeroViatura("6997"), "6997");
+  assert.equal(numeroViatura("PM-6997"), "6997");
+  assert.equal(numeroViatura("pm 5591"), "5591");
+  assert.equal(numeroViatura(""), "");
+  assert.equal(numeroViatura("1234567"), "123456");
+  assert.equal(formatarViatura(numeroViatura("6997")), "PM-6997");
 });

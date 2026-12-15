@@ -67,6 +67,12 @@ export const localComKm = (local: string, km: string): string => {
     : `${l}, KM ${k}`;
 };
 
+/** Só o número da viatura (o card fixo guarda apenas os dígitos). */
+export const numeroViatura = (valor: string): string =>
+  String(valor || "")
+    .replace(/\D/g, "")
+    .slice(0, 6);
+
 /** Viatura sempre com o prefixo PM-. */
 export const formatarViatura = (valor: string): string => {
   const limpo = String(valor || "")

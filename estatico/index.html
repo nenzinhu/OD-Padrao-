@@ -32,6 +32,19 @@
   <main class="wrap">
     <form id="form" class="layout no-print" novalidate>
 
+      <section class="card card-viatura" id="card-viatura">
+        <div class="viatura-txt">
+          <strong>Viatura</strong>
+          <span id="viatura-dica">Informe o número: ele fica fixo neste aparelho.</span>
+        </div>
+        <label class="viatura-fixa">
+          <span aria-hidden="true">PM-</span>
+          <input id="viatura" name="viatura" type="text" inputmode="numeric" pattern="[0-9]*"
+                 placeholder="0000" autocomplete="off" maxlength="6"
+                 aria-label="Número da viatura" />
+        </label>
+      </section>
+
       <section class="card card-id">
         <h2>Identificação</h2>
 
@@ -47,7 +60,7 @@
           </div>
         </label>
 
-        <div class="grid grid-3">
+        <div class="grid grid-data-hora">
           <label class="field">
             <span>Data</span>
             <input id="data" name="data" type="date" />
@@ -55,11 +68,6 @@
           <label class="field">
             <span>Hora de início (opcional)</span>
             <input id="hora" name="hora" type="time" />
-          </label>
-          <label class="field">
-            <span>Viatura</span>
-            <input id="viatura" name="viatura" type="text" placeholder="1234" autocomplete="off"
-                   maxlength="12" title="O PM- é incluído automaticamente" />
           </label>
         </div>
 
