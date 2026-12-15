@@ -86,7 +86,8 @@ test("montarMensagem: sinistro no formato do exemplo", () => {
       "*DATA:* 14/12/2026",
       "*HORA:* 21:57",
       "*VIATURA:* Não informada",
-      "*LOCAL:* Rodovia SC-405, KM 12,500, Florianópolis/SC, Relato policial posteriormente."
+      "*LOCAL:* Rodovia SC-405, KM 12,500, Florianópolis/SC,",
+      "*Relato policial posteriormente.*"
     ].join("\n")
   );
 });
@@ -119,6 +120,37 @@ test("montarMensagem: asterisco digitado não quebra o negrito", () => {
 
 test("linkWaMe: codifica quebras de linha e caracteres especiais", () => {
   assert.equal(linkWaMe("a b\nç"), "https://wa.me/?text=a%20b%0A%C3%A7");
+});
+
+test("montarMensagem: sinistro com observacao em negrito depois do local", () => {
+  const msg = montarMensagem({
+    titulo: "Atendimento de sinistro de trânsito",
+    tituloNegrito: true,
+    tipoNome: "Atendimento de sinistro de trânsito",
+    incluirDataHora: true,
+    data: "2026-12-14",
+    hora: "22:22",
+    viatura: "Não informada",
+    km: "2,000",
+    sentido: "",
+    sinistro: "Com vítima",
+    local: "Rodovia SC-405, Florianópolis/SC",
+    observacao: "Relato policial Posteriormente",
+    geradoEm: "",
+    fotos: []
+  });
+
+  assert.equal(
+    msg,
+    [
+      "*ATENDIMENTO DE SINISTRO DE TRÂNSITO — COM VÍTIMA*",
+      "*DATA:* 14/12/2026",
+      "*HORA:* 22:22",
+      "*VIATURA:* Não informada",
+      "*LOCAL:* Rodovia SC-405, KM 2,000, Florianópolis/SC,",
+      "*Relato policial Posteriormente*"
+    ].join("\n")
+  );
 });
 
 test("montarMensagem: KM junto do local em todos os tipos, sem linha de KM", () => {

@@ -446,13 +446,18 @@ function mensagemWhatsApp() {
   if (sentido) linhas.push(`*SENTIDO:* ${sentido}`);
 
   // Em todos os tipos: KM junto do local, numa frase só, sem linha separada.
-  // No sinistro, a observação também entra nessa mesma linha.
+  // No sinistro (modelo fixo), a observação vai em negrito, em frase separada
+  // logo depois do local.
   if (local) {
-    const texto = ehSinistro() && observacao ? `${local}, ${observacao}` : local;
+    const texto = ehSinistro() && observacao ? `${local},` : local;
     linhas.push(`*LOCAL:* ${texto}`);
   }
 
-  if (!ehSinistro() && observacao) linhas.push(`*OBSERVAÇÃO:* ${observacao}`);
+  if (ehSinistro()) {
+    if (observacao) linhas.push(`*${observacao}*`);
+  } else if (observacao) {
+    linhas.push(`*OBSERVAÇÃO:* ${observacao}`);
+  }
 
   return linhas.join("\n");
 }

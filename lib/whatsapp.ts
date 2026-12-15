@@ -29,14 +29,21 @@ export function montarMensagem(dados: DadosRelatorio): string {
   if (dados.sentido) linhas.push(`*SENTIDO:* ${dados.sentido}`);
 
   // Em todos os tipos: KM junto do local, numa frase só, sem linha separada.
-  // No sinistro, a observação também entra nessa mesma linha.
+  // No sinistro (modelo fixo), a observação vai em negrito, em frase separada
+  // logo depois do local, ex.:
+  //   *LOCAL:* Rodovia SC-405, KM 2,000, Florianópolis/SC,
+  //   *Relato policial posteriormente.*
   const local = localComKm(limparMarcacao(dados.local), dados.km);
   if (local) {
-    const texto = dados.sinistro && observacao ? `${local}, ${observacao}` : local;
+    // No sinistro, o local termina com vírgula quando vem a observação em negrito.
+    const texto =
+      dados.sinistro && observacao ? `${local},` : local;
     linhas.push(`*LOCAL:* ${texto}`);
   }
 
-  if (!dados.sinistro && observacao) {
+  if (dados.sinistro) {
+    if (observacao) linhas.push(`*${observacao}*`);
+  } else if (observacao) {
     linhas.push(`*OBSERVAÇÃO:* ${observacao}`);
   }
 
