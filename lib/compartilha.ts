@@ -17,39 +17,34 @@ function carregarImagem(src: string): Promise<HTMLImageElement> {
 
 /**
  * Converte a foto para envio: reduz para no máximo MAX_LADO_FOTO no lado
- * maior e salva como JPEG. Se algo falhar, devolve a foto original.
+ * maior e salva como JPEG.
+ *
+ * Nunca devolve a foto original: o arquivo da câmera pode carregar
+ * metadados EXIF (GPS, aparelho, horário) e a passagem pelo canvas é o
+ * que remove esses dados. Se a conversão falhar, lança erro e quem chama
+ * cai para o envio só com texto, avisando para anexar as fotos na conversa.
  */
 export async function fotoParaShare(foto: Foto, indice: number): Promise<File> {
   const nomeBase = `foto-${indice + 1}`;
 
-  const original = async (): Promise<File> => {
-    const blob = await (await fetch(foto.src)).blob();
-    const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
-    return new File([blob], `${nomeBase}.${ext}`, { type: blob.type || "image/jpeg" });
-  };
+  const img = await carregarImagem(foto.src);
+  const largura = img.naturalWidth || img.width;
+  const altura = img.naturalHeight || img.height;
+  if (!largura || !altura) throw new Error("Não foi possível ler a foto.");
 
-  try {
-    const img = await carregarImagem(foto.src);
-    const largura = img.naturalWidth || img.width;
-    const altura = img.naturalHeight || img.height;
-    if (!largura || !altura) return original();
+  const escala = Math.min(1, MAX_LADO_FOTO / Math.max(largura, altura));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(largura * escala));
+  canvas.height = Math.max(1, Math.round(altura * escala));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Não foi possível preparar a foto para envio.");
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-    const escala = Math.min(1, MAX_LADO_FOTO / Math.max(largura, altura));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(largura * escala));
-    canvas.height = Math.max(1, Math.round(altura * escala));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return original();
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.85)
-    );
-    if (!blob) return original();
-    return new File([blob], `${nomeBase}.jpg`, { type: "image/jpeg" });
-  } catch {
-    return original();
-  }
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.85)
+  );
+  if (!blob) throw new Error("Não foi possível preparar a foto para envio.");
+  return new File([blob], `${nomeBase}.jpg`, { type: "image/jpeg" });
 }
 
 /**

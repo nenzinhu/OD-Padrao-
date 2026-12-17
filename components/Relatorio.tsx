@@ -4,6 +4,11 @@ import { dataBR, localComKm } from "@/lib/formato";
 /* Relatório pronto para ler, imprimir ou salvar em PDF. */
 export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
   const hora = dados.hora;
+  // No sinistro, a gravidade entra no título, como no WhatsApp e na versão
+  // estática: "... — DANOS MATERIAIS".
+  const titulo = dados.sinistro
+    ? `${dados.titulo} — ${dados.sinistro}`.toUpperCase()
+    : dados.titulo;
   // KM junto do local, numa frase só — sem campo separado de KM.
   const local = localComKm(dados.local, dados.km);
 
@@ -16,7 +21,7 @@ export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
               dados.tituloNegrito ? "titulo-forte" : "titulo-leve"
             }`}
           >
-            {dados.titulo}
+            {titulo}
           </h2>
           <p className="relatorio-sub">{dados.tipoNome}</p>
         </div>
