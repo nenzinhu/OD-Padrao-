@@ -120,6 +120,32 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Reversão Centro",
+      "short_name": "Reversão Centro",
+      "description": "Reversão da pista SC-405 — Duas Pistas liberada sentido Centro",
+      "url": "./?tipo=reversao-sc405&sentido=Duas%20Pistas%20liberada%20sentido%20Centro",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Reversão Bairro",
+      "short_name": "Reversão Bairro",
+      "description": "Reversão da pista SC-405 — Duas Pistas liberada sentido Bairro",
+      "url": "./?tipo=reversao-sc405&sentido=Duas%20Pistas%20liberada%20sentido%20Bairro",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

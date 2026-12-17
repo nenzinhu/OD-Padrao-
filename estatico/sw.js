@@ -3,7 +3,7 @@
  * internet, o app abre e funciona offline. Só os arquivos do app ficam
  * em cache; os dados do formulário nunca saem do aparelho.
  */
-const CACHE = "padrao-od-estatico-v3";
+const CACHE = "padrao-od-estatico-v4";
 const ESSENCIAIS = [
   "./",
   "index.html",

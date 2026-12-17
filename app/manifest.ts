@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { ATALHOS_TIPO } from "../lib/atalhos";
+import { ATALHOS_TIPO, urlDoAtalho } from "../lib/atalhos";
 
 /* Manifesto do PWA: instalar na tela inicial e abrir como app. */
 export default function manifest(): MetadataRoute.Manifest {
@@ -20,7 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
       name: atalho.nome,
       short_name: atalho.nome,
       description: atalho.descricao,
-      url: `/?tipo=${atalho.tipoId}`,
+      url: urlDoAtalho(atalho),
       icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }]
     })),
     icons: [

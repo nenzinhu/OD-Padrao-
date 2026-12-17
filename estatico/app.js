@@ -409,10 +409,25 @@ function preencherTipos() {
 /* Atalhos por tipo: acesso rápido e ?tipo= da tela inicial. */
 function renderAtalhos() {
   document.querySelectorAll(".atalho").forEach((btn) => {
-    const ativo = btn.dataset.tipo === el.tipo.value;
+    const ativo =
+      btn.dataset.tipo === el.tipo.value &&
+      (!btn.dataset.sentido || btn.dataset.sentido === el.sentido.value);
     btn.classList.toggle("ativo", ativo);
     btn.setAttribute("aria-pressed", String(ativo));
   });
+}
+
+/* Atalho fixo: tipo + sentido já selecionado (ex.: reversão Centro/Bairro). */
+function aplicarAtalho(tipoId, sentido) {
+  el.tipo.value = tipoId;
+  aplicarTipo();
+  if (sentido && sentidosDoTipo()?.includes(sentido)) {
+    el.sentido.value = sentido;
+    aplicarKmDoSentido();
+    if (!localEditado) el.local.value = localDoTipo(tipoAtual());
+  }
+  renderAtalhos();
+  atualizarPrevia();
 }
 
 function iniciar() {
@@ -423,12 +438,14 @@ function iniciar() {
   el.data.value = a.data;
   el.hora.value = a.hora;
 
-  const tipoAtalho = new URLSearchParams(window.location.search).get("tipo");
+  const params = new URLSearchParams(window.location.search);
+  const tipoAtalho = params.get("tipo");
   if (tipoAtalho && TIPOS.some((t) => t.id === tipoAtalho)) {
-    el.tipo.value = tipoAtalho;
+    aplicarAtalho(tipoAtalho, params.get("sentido") || "");
+  } else {
+    aplicarTipo(true);
+    renderAtalhos();
   }
-  aplicarTipo(true);
-  renderAtalhos();
 }
 
 function preencherSentidos() {
@@ -846,16 +863,14 @@ el.tipo.addEventListener("change", () => {
   renderAtalhos();
 });
 document.querySelectorAll(".atalho").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    el.tipo.value = btn.dataset.tipo;
-    aplicarTipo();
-    renderAtalhos();
-    atualizarPrevia();
-  });
+  btn.addEventListener("click", () =>
+    aplicarAtalho(btn.dataset.tipo, btn.dataset.sentido || "")
+  );
 });
 
 el.sentido.addEventListener("change", () => {
   aplicarKmDoSentido();
+  renderAtalhos();
   if (!localEditado) el.local.value = localDoTipo(tipoAtual());
   el.relatorio.hidden = true;
 });

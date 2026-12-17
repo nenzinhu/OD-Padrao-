@@ -21,7 +21,7 @@ import {
   observacaoFinal
 } from "@/lib/observacao";
 import { compartilharComFotos, copiarTexto } from "@/lib/compartilha";
-import { ATALHOS_TIPO, tipoDoAtalho } from "@/lib/atalhos";
+import { ATALHOS_TIPO, atalhoDaUrl } from "@/lib/atalhos";
 import Relatorio from "./Relatorio";
 import InstalarApp from "./InstalarApp";
 
@@ -76,8 +76,8 @@ export default function Formulario() {
       /* sem localStorage o card continua editável, só não persiste */
     }
     // Atalho da tela inicial: /?tipo=sinistro-transito já abre no tipo.
-    const tipoAtalho = tipoDoAtalho(window.location.search);
-    if (tipoAtalho) trocarTipo(tipoAtalho);
+    const atalho = atalhoDaUrl(window.location.search);
+    if (atalho) trocarTipo(atalho.tipoId, atalho.sentido);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -114,14 +114,17 @@ export default function Formulario() {
     refAviso.current = setTimeout(() => setAvisoZap(""), 7000);
   }
 
-  function trocarTipo(id: string) {
+  function trocarTipo(id: string, sentidoFixo = "") {
     const novo = TIPOS.find((t) => t.id === id) ?? TIPO_INICIAL;
     setTipoId(id);
     setLocal(novo.local);
     setObservacao(novo.obs ?? "");
     setAbordagens(0);
     setAutos(0);
-    const primeiroSentido = novo.sentidos?.[0] ?? "";
+    const primeiroSentido =
+      sentidoFixo && novo.sentidos?.includes(sentidoFixo)
+        ? sentidoFixo
+        : (novo.sentidos?.[0] ?? "");
     setSentido(primeiroSentido);
     setGravidade(novo.gravidades?.[0] ?? "");
     setRodoviaId(novo.rodovia ?? "SC-405");
@@ -312,17 +315,22 @@ export default function Formulario() {
           </section>
 
           <nav className="atalhos" aria-label="Acesso rápido por tipo">
-            {ATALHOS_TIPO.map((atalho) => (
-              <button
-                key={atalho.tipoId}
-                type="button"
-                className={`atalho${tipoId === atalho.tipoId ? " ativo" : ""}`}
-                aria-pressed={tipoId === atalho.tipoId}
-                onClick={() => trocarTipo(atalho.tipoId)}
-              >
-                {atalho.nome}
-              </button>
-            ))}
+            {ATALHOS_TIPO.map((atalho) => {
+              const ativo =
+                tipoId === atalho.tipoId &&
+                (!atalho.sentido || sentido === atalho.sentido);
+              return (
+                <button
+                  key={atalho.nome}
+                  type="button"
+                  className={`atalho${ativo ? " ativo" : ""}`}
+                  aria-pressed={ativo}
+                  onClick={() => trocarTipo(atalho.tipoId, atalho.sentido)}
+                >
+                  {atalho.nome}
+                </button>
+              );
+            })}
           </nav>
 
           <section className="cartao">

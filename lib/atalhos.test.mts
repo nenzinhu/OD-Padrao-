@@ -1,12 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ATALHOS_TIPO, tipoDoAtalho } from "./atalhos.ts";
+import { ATALHOS_TIPO, atalhoDaUrl, tipoDoAtalho, urlDoAtalho } from "./atalhos.ts";
 import { TIPOS } from "./tipos.ts";
 
-test("atalhos apontam para tipos existentes, sem repetir", () => {
-  const ids = ATALHOS_TIPO.map((a) => a.tipoId);
-  assert.equal(new Set(ids).size, ids.length);
-  for (const id of ids) assert.ok(TIPOS.some((t) => t.id === id), id);
+test("atalhos apontam para tipos existentes, nomes sem repetir", () => {
+  const nomes = ATALHOS_TIPO.map((a) => a.nome);
+  assert.equal(new Set(nomes).size, nomes.length);
+  for (const atalho of ATALHOS_TIPO) {
+    const tipo = TIPOS.find((t) => t.id === atalho.tipoId);
+    assert.ok(tipo, atalho.tipoId);
+    if (atalho.sentido) assert.ok(tipo.sentidos?.includes(atalho.sentido));
+  }
 });
 
 test("tipoDoAtalho lê o ?tipo= da URL e ignora valor inválido", () => {
@@ -29,4 +33,23 @@ test("atalhos fixos incluem as três opções da Ponte Hercílio Luz", () => {
   ]) {
     assert.ok(ids.includes(id), id);
   }
+});
+
+test("reversão dos dois lados é atalho fixo, com sentido e KM do lado", () => {
+  const reversoes = ATALHOS_TIPO.filter((a) => a.tipoId === "reversao-sc405");
+  assert.deepEqual(
+    reversoes.map((a) => a.nome),
+    ["Reversão Centro", "Reversão Bairro"]
+  );
+  for (const atalho of reversoes) {
+    assert.deepEqual(atalhoDaUrl(urlDoAtalho(atalho).slice(1)), {
+      tipoId: "reversao-sc405",
+      sentido: atalho.sentido
+    });
+  }
+  // Sentido inválido na URL é ignorado, o tipo continua valendo.
+  assert.deepEqual(atalhoDaUrl("?tipo=reversao-sc405&sentido=errado"), {
+    tipoId: "reversao-sc405",
+    sentido: ""
+  });
 });

@@ -643,7 +643,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* Acesso rápido por tipo (mesmos atalhos da tela inicial). */
-.atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.atalhos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .atalho {
   font: inherit; font-size: 0.9rem; font-weight: 700; color: var(--azul);
   background: var(--branco); border: 1.5px solid #b9d2ee; border-radius: 12px;
