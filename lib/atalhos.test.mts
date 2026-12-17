@@ -12,6 +12,21 @@ test("atalhos apontam para tipos existentes, sem repetir", () => {
 test("tipoDoAtalho lê o ?tipo= da URL e ignora valor inválido", () => {
   assert.equal(tipoDoAtalho("?tipo=sinistro-transito"), "sinistro-transito");
   assert.equal(tipoDoAtalho("?tipo=ronda-aeroporto"), "ronda-aeroporto");
+  assert.equal(
+    tipoDoAtalho("?tipo=ponte-fechamento-pedestres"),
+    "ponte-fechamento-pedestres"
+  );
   assert.equal(tipoDoAtalho("?tipo=nao-existe"), null);
   assert.equal(tipoDoAtalho(""), null);
+});
+
+test("atalhos fixos incluem as três opções da Ponte Hercílio Luz", () => {
+  const ids = ATALHOS_TIPO.map((a) => a.tipoId);
+  for (const id of [
+    "ponte-fechamento-pedestres",
+    "ponte-abertura",
+    "ponte-fechamento-manutencao"
+  ]) {
+    assert.ok(ids.includes(id), id);
+  }
 });

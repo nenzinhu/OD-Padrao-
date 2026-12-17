@@ -81,6 +81,45 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Fech. pedestres",
+      "short_name": "Fech. pedestres",
+      "description": "Ponte Hercílio Luz — fechamento para pedestres",
+      "url": "./?tipo=ponte-fechamento-pedestres",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Abert. veículos",
+      "short_name": "Abert. veículos",
+      "description": "Ponte Hercílio Luz — abertura para veículos",
+      "url": "./?tipo=ponte-abertura",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Manutenção",
+      "short_name": "Manutenção",
+      "description": "Ponte Hercílio Luz — fechamento para manutenção",
+      "url": "./?tipo=ponte-fechamento-manutencao",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

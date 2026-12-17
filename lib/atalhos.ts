@@ -27,6 +27,21 @@ export const ATALHOS_TIPO: AtalhoTipo[] = [
     tipoId: "fiscalizacao-transito",
     nome: "Fiscalização",
     descricao: "Fiscalização de trânsito"
+  },
+  {
+    tipoId: "ponte-fechamento-pedestres",
+    nome: "Fech. pedestres",
+    descricao: "Ponte Hercílio Luz — fechamento para pedestres"
+  },
+  {
+    tipoId: "ponte-abertura",
+    nome: "Abert. veículos",
+    descricao: "Ponte Hercílio Luz — abertura para veículos"
+  },
+  {
+    tipoId: "ponte-fechamento-manutencao",
+    nome: "Manutenção",
+    descricao: "Ponte Hercílio Luz — fechamento para manutenção"
   }
 ];
 
