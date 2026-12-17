@@ -653,3 +653,24 @@ input:focus, select:focus, textarea:focus {
 @media (min-width: 960px) {
   .atalhos { grid-column: 1 / -1; }
 }
+
+/* Entrada animada (equivalente estático das animações GSAP do Next). */
+@keyframes entrada {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.topbar { animation: entrada 0.45s ease-out both; }
+.card-viatura { animation: entrada 0.5s ease-out 0.08s both; }
+.atalho { animation: entrada 0.4s ease-out both; transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease; }
+.atalho:nth-child(2) { animation-delay: 0.05s; }
+.atalho:nth-child(3) { animation-delay: 0.1s; }
+.atalho:nth-child(4) { animation-delay: 0.15s; }
+.atalho:nth-child(5) { animation-delay: 0.2s; }
+.atalho:nth-child(6) { animation-delay: 0.25s; }
+.atalho:nth-child(7) { animation-delay: 0.3s; }
+.card:not(.card-viatura) { animation: entrada 0.55s ease-out 0.22s both; }
+.atalho:active, .chip:active, .btn:active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) {
+  .topbar, .card-viatura, .atalho, .card:not(.card-viatura) { animation: none; }
+  .atalho:active, .chip:active, .btn:active { transform: none; }
+}

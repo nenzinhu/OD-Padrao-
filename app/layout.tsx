@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import RegistrarSW from "@/components/RegistrarSW";
+import Animacoes from "@/components/Animacoes";
 
 export const metadata: Metadata = {
   title: "PADRAO-OD — Relatório de Ordem de Serviço",
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR">
       <body>
         {children}
+        <Animacoes />
         <RegistrarSW />
       </body>
     </html>
