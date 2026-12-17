@@ -156,12 +156,29 @@ export const TIPOS: TipoOrdem[] = [
   },
   {
     id: "ronda-aeroporto",
-    nome: "Ronda na rodovia de acesso ao aeroporto (SC-A401A)",
+    nome: "Ronda ostensiva e preventiva — acesso ao aeroporto (SC-A401A)",
     grupo: "Fiscalização",
+    titulo: "Ronda ostensiva e preventiva",
     local: "Rodovia de acesso ao aeroporto (SC-A401A) — Florianópolis/SC",
     rodovia: "acesso-aeroporto",
     obs:
-      "Ronda na rodovia de acesso ao aeroporto (SC-A401A), com foco em veículos estacionados de forma irregular no acostamento."
+      "Fiscalização com foco em veículos estacionados de forma irregular no acostamento."
+  },
+  {
+    id: "apoio",
+    nome: "Apoio",
+    grupo: "Apoio",
+    titulo: "Apoio",
+    local: "Rodovia SC-405, Florianópolis/SC",
+    rodovia: "SC-405"
+  },
+  {
+    id: "operacao",
+    nome: "Operação",
+    grupo: "Operação",
+    titulo: "Operação",
+    local: "Rodovia SC-405, Florianópolis/SC",
+    rodovia: "SC-405"
   },
   {
     id: "ponto-p115",

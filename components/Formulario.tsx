@@ -11,12 +11,32 @@ import {
   type Foto,
   type TipoOrdem
 } from "@/lib/tipos";
-import { agora, dataBR, formatarKm, formatarViatura } from "@/lib/formato";
+import {
+  agora,
+  dataBR,
+  formatarKm,
+  formatarViatura,
+  numeroViatura,
+  tituloApoio,
+  tituloOperacao
+} from "@/lib/formato";
 import { linkWaMe, montarMensagem } from "@/lib/whatsapp";
+import {
+  CHECKLIST_SINISTRO,
+  FRASES_RAPIDAS,
+  alternarFrase,
+  contemFrase,
+  observacaoFinal
+} from "@/lib/observacao";
 import { compartilharComFotos, copiarTexto } from "@/lib/compartilha";
+import { ATALHOS_TIPO, atalhoDaUrl } from "@/lib/atalhos";
 import Relatorio from "./Relatorio";
+import InstalarApp from "./InstalarApp";
 
 const TIPO_INICIAL: TipoOrdem = TIPOS[0];
+
+/** Card fixo: o número da viatura fica salvo neste aparelho. */
+const CHAVE_VIATURA = "padrao-od:viatura";
 
 const novoId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -28,6 +48,8 @@ export default function Formulario() {
   const tipo = TIPOS.find((t) => t.id === tipoId) ?? TIPO_INICIAL;
 
   const [titulo, setTitulo] = useState("");
+  const [nomeApoio, setNomeApoio] = useState("");
+  const [nomeOperacao, setNomeOperacao] = useState("");
   const [tituloNegrito, setTituloNegrito] = useState(true);
   const [data, setData] = useState("");
   const [hora, setHora] = useState("");
@@ -38,6 +60,8 @@ export default function Formulario() {
   const [rodoviaId, setRodoviaId] = useState(TIPO_INICIAL.rodovia ?? "SC-405");
   const [local, setLocal] = useState(TIPO_INICIAL.local);
   const [observacao, setObservacao] = useState(TIPO_INICIAL.obs ?? "");
+  const [abordagens, setAbordagens] = useState(0);
+  const [autos, setAutos] = useState(0);
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [incluirDataHora, setIncluirDataHora] = useState(true);
   const [relatorio, setRelatorio] = useState<DadosRelatorio | null>(null);
@@ -55,7 +79,29 @@ export default function Formulario() {
     const a = agora();
     setData(a.data);
     setHora(a.hora);
+    try {
+      const salva = window.localStorage.getItem(CHAVE_VIATURA);
+      if (salva) setViatura(numeroViatura(salva));
+    } catch {
+      /* sem localStorage o card continua editável, só não persiste */
+    }
+    // Atalho da tela inicial: /?tipo=sinistro-transito já abre no tipo.
+    const atalho = atalhoDaUrl(window.location.search);
+    if (atalho) trocarTipo(atalho.tipoId, atalho.sentido);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function trocarViatura(valor: string) {
+    const numero = numeroViatura(valor);
+    setViatura(numero);
+    setRelatorio(null);
+    try {
+      if (numero) window.localStorage.setItem(CHAVE_VIATURA, numero);
+      else window.localStorage.removeItem(CHAVE_VIATURA);
+    } catch {
+      /* idem: não bloqueia o preenchimento */
+    }
+  }
 
   useEffect(() => {
     if (relatorio) {
@@ -63,7 +109,14 @@ export default function Formulario() {
     }
   }, [relatorio]);
 
-  const tituloTexto = (titulo.trim() || tipo.titulo || tipo.nome).toUpperCase();
+  const tituloTexto = (
+    titulo.trim() ||
+    (tipo.id === "apoio"
+      ? tituloApoio(nomeApoio)
+      : tipo.id === "operacao"
+        ? tituloOperacao(nomeOperacao)
+        : tipo.titulo || tipo.nome)
+  ).toUpperCase();
   const viaturaTexto = formatarViatura(viatura) || "Não informada";
   // Linha do compartilhamento nativo: título + gravidade, como no WhatsApp.
   const tituloShare = tipo.gravidades
@@ -78,12 +131,17 @@ export default function Formulario() {
     refAviso.current = setTimeout(() => setAvisoZap(""), 7000);
   }
 
-  function trocarTipo(id: string) {
+  function trocarTipo(id: string, sentidoFixo = "") {
     const novo = TIPOS.find((t) => t.id === id) ?? TIPO_INICIAL;
     setTipoId(id);
     setLocal(novo.local);
     setObservacao(novo.obs ?? "");
-    const primeiroSentido = novo.sentidos?.[0] ?? "";
+    setAbordagens(0);
+    setAutos(0);
+    const primeiroSentido =
+      sentidoFixo && novo.sentidos?.includes(sentidoFixo)
+        ? sentidoFixo
+        : (novo.sentidos?.[0] ?? "");
     setSentido(primeiroSentido);
     setGravidade(novo.gravidades?.[0] ?? "");
     setRodoviaId(novo.rodovia ?? "SC-405");
@@ -144,7 +202,7 @@ export default function Formulario() {
       sentido: tipo.sentidos ? sentido : "",
       sinistro: tipo.gravidades ? gravidade : "",
       local: local.trim(),
-      observacao: observacao.trim(),
+      observacao: observacaoFinal(observacao, abordagens, autos),
       geradoEm: new Date().toLocaleString("pt-BR"),
       fotos
     };
@@ -205,16 +263,20 @@ export default function Formulario() {
     const a = agora();
     setTipoId(TIPO_INICIAL.id);
     setTitulo("");
+    setNomeApoio("");
+    setNomeOperacao("");
     setTituloNegrito(true);
     setData(a.data);
     setHora(a.hora);
-    setViatura("");
+    // A viatura do card fixo não é apagada: só muda ao trocar de viatura.
     setKm("");
     setSentido("");
     setGravidade("");
     setRodoviaId(TIPO_INICIAL.rodovia ?? "SC-405");
     setLocal(TIPO_INICIAL.local);
     setObservacao(TIPO_INICIAL.obs ?? "");
+    setAbordagens(0);
+    setAutos(0);
     setFotos([]);
     setIncluirDataHora(true);
     setRelatorio(null);
@@ -234,6 +296,7 @@ export default function Formulario() {
             </div>
           </div>
           <span className="topo-tag">Fiscalização de trânsito</span>
+          <InstalarApp />
         </div>
       </header>
 
@@ -244,6 +307,51 @@ export default function Formulario() {
         </p>
 
         <form className="layout no-print" onSubmit={gerar} noValidate>
+          <section className={`cartao cartao-viatura${viatura ? "" : " vazia"}`}>
+            <div className="viatura-txt">
+              <strong>Viatura</strong>
+              <span>
+                {viatura
+                  ? "Fixa neste aparelho — só altere ao trocar de viatura."
+                  : "Informe o número: ele fica fixo neste aparelho."}
+              </span>
+            </div>
+            <label className="viatura-fixa">
+              <span aria-hidden="true">PM-</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={viatura}
+                onChange={(ev) => trocarViatura(ev.target.value)}
+                onFocus={(ev) => ev.target.select()}
+                placeholder="0000"
+                autoComplete="off"
+                maxLength={6}
+                aria-label="Número da viatura"
+              />
+            </label>
+          </section>
+
+          <nav className="atalhos" aria-label="Acesso rápido por tipo">
+            {ATALHOS_TIPO.map((atalho) => {
+              const ativo =
+                tipoId === atalho.tipoId &&
+                (!atalho.sentido || sentido === atalho.sentido);
+              return (
+                <button
+                  key={atalho.nome}
+                  type="button"
+                  className={`atalho${ativo ? " ativo" : ""}`}
+                  aria-pressed={ativo}
+                  onClick={() => trocarTipo(atalho.tipoId, atalho.sentido)}
+                >
+                  {atalho.nome}
+                </button>
+              );
+            })}
+          </nav>
+
           <section className="cartao">
             <h2>
               <span className="num">1</span>Identificação
@@ -278,7 +386,7 @@ export default function Formulario() {
               </div>
             </label>
 
-            <div className="grid grid-3">
+            <div className="grid grid-data-hora">
               <label className="campo">
                 <span>Data</span>
                 <input
@@ -301,22 +409,6 @@ export default function Formulario() {
                   }}
                 />
               </label>
-              <label className="campo">
-                <span>Viatura</span>
-                <input
-                  type="text"
-                  value={viatura}
-                  onChange={(ev) => {
-                    setViatura(ev.target.value);
-                    setRelatorio(null);
-                  }}
-                  onBlur={(ev) => setViatura(formatarViatura(ev.target.value))}
-                  placeholder="1234"
-                  autoComplete="off"
-                  maxLength={12}
-                  title="O PM- é incluído automaticamente"
-                />
-              </label>
             </div>
 
             <label className="campo campo-tipo">
@@ -333,6 +425,31 @@ export default function Formulario() {
                 ))}
               </select>
             </label>
+
+            {tipo.id === "apoio" || tipo.id === "operacao" ? (
+              <label className="campo campo-apoio">
+                <span>
+                  {tipo.id === "apoio" ? "Nome do apoio" : "Nome da operação"}
+                </span>
+                <input
+                  type="text"
+                  value={tipo.id === "apoio" ? nomeApoio : nomeOperacao}
+                  onChange={(ev) => {
+                    const valor = ev.target.value.toUpperCase();
+                    if (tipo.id === "apoio") setNomeApoio(valor);
+                    else setNomeOperacao(valor);
+                    setRelatorio(null);
+                  }}
+                  placeholder={
+                    tipo.id === "apoio"
+                      ? "EX.: MANUTENÇÃO DA PONTE, EVENTO"
+                      : "EX.: LEI SECA, RADAR MÓVEL, BLITZ"
+                  }
+                  autoComplete="off"
+                  maxLength={60}
+                />
+              </label>
+            ) : null}
 
             <label className="campo campo-rodovia">
               <span>Rodovia / acesso</span>
@@ -429,6 +546,64 @@ export default function Formulario() {
             <h2>
               <span className="num">2</span>Observação
             </h2>
+
+            <div className="chips" aria-label={tipo.gravidades ? "Checklist do sinistro" : "Frases rápidas"}>
+              {(tipo.gravidades ? CHECKLIST_SINISTRO : FRASES_RAPIDAS).map((frase) => {
+                const ativa = contemFrase(observacao, frase);
+                return (
+                  <button
+                    key={frase}
+                    type="button"
+                    className={`chip${ativa ? " ativo" : ""}`}
+                    aria-pressed={ativa}
+                    onClick={() => {
+                      setObservacao((atual) => alternarFrase(atual, frase));
+                      setRelatorio(null);
+                    }}
+                  >
+                    {frase.replace(/\.$/, "")}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="contadores">
+              {(
+                [
+                  { rotulo: "Abordagens", valor: abordagens, definir: setAbordagens },
+                  { rotulo: "Autos de infração", valor: autos, definir: setAutos }
+                ] as const
+              ).map(({ rotulo, valor, definir }) => (
+                <div className="contador" key={rotulo}>
+                  <span>{rotulo}</span>
+                  <div className="contador-botoes">
+                    <button
+                      type="button"
+                      aria-label={`Diminuir ${rotulo.toLowerCase()}`}
+                      disabled={valor === 0}
+                      onClick={() => {
+                        definir(Math.max(0, valor - 1));
+                        setRelatorio(null);
+                      }}
+                    >
+                      −
+                    </button>
+                    <output aria-live="polite">{valor}</output>
+                    <button
+                      type="button"
+                      aria-label={`Aumentar ${rotulo.toLowerCase()}`}
+                      onClick={() => {
+                        definir(Math.min(999, valor + 1));
+                        setRelatorio(null);
+                      }}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
             <label className="campo">
               <span className="sr-only">Observação (opcional)</span>
               <textarea
@@ -438,10 +613,14 @@ export default function Formulario() {
                   setObservacao(ev.target.value);
                   setRelatorio(null);
                 }}
-                placeholder="Opcional. Ex.: 4 abordagens, 2 autos de infração lavrados."
+                placeholder="Opcional. Toque nas frases acima ou digite aqui."
               />
             </label>
-            <p className="dica">Opcional. Se ficar vazio, não aparece no relatório nem no WhatsApp.</p>
+            <p className="dica">
+              Toque nas frases para montar a observação sem digitar; os contadores viram frase
+              sozinhos (ex.: “12 abordagens, 3 autos de infração lavrados.”). Se ficar tudo
+              vazio, não aparece no relatório nem no WhatsApp.
+            </p>
           </section>
 
           <section className="cartao">

@@ -39,10 +39,23 @@ const TIPOS = [
   },
   {
     id: "ronda-aeroporto",
-    nome: "Ronda na rodovia de acesso ao aeroporto (SC-A401A)",
+    nome: "Ronda ostensiva e preventiva — acesso ao aeroporto (SC-A401A)",
+    titulo: "Ronda ostensiva e preventiva",
     local: "Rodovia de acesso ao aeroporto (SC-A401A) — Florianópolis/SC",
     obs:
-      "Ronda na rodovia de acesso ao aeroporto (SC-A401A), com foco em veículos estacionados de forma irregular no acostamento."
+      "Fiscalização com foco em veículos estacionados de forma irregular no acostamento."
+  },
+  {
+    id: "apoio",
+    nome: "Apoio",
+    titulo: "Apoio",
+    local: "Rodovia SC-405, Florianópolis/SC"
+  },
+  {
+    id: "operacao",
+    nome: "Operação",
+    titulo: "Operação",
+    local: "Rodovia SC-405, Florianópolis/SC"
   },
   {
     id: "ponto-p115",
@@ -81,7 +94,9 @@ const GRUPOS = {
   "reversao-sc405": "Operação de pista",
   "ponte-fechamento-manutencao": "Ponte Hercílio Luz",
   "ponte-fechamento-pedestres": "Ponte Hercílio Luz",
-  "ponte-abertura": "Ponte Hercílio Luz"
+  "ponte-abertura": "Ponte Hercílio Luz",
+  "apoio": "Apoio",
+  "operacao": "Operação"
 };
 
 const $ = (id) => document.getElementById(id);
@@ -94,8 +109,13 @@ const el = {
   hora: $("hora"),
   incluirDataHora: $("incluir-data-hora"),
   viatura: $("viatura"),
+  cardViatura: $("card-viatura"),
+  viaturaDica: $("viatura-dica"),
   km: $("km"),
   tipo: $("tipo"),
+  campoApoio: $("campo-apoio"),
+  nomeApoio: $("nome-apoio"),
+  rotuloNomeManual: $("rotulo-nome-manual"),
   sentido: $("sentido"),
   campoSentido: $("campo-sentido"),
   sinistro: $("sinistro"),
@@ -103,6 +123,9 @@ const el = {
   rowLocal: $("row-local"),
   local: $("local"),
   observacao: $("observacao"),
+  chips: $("chips"),
+  abordagensValor: $("abordagens-valor"),
+  autosValor: $("autos-valor"),
   fotos: $("fotos"),
   dropzone: $("dropzone"),
   lista: $("fotos-lista"),
@@ -122,6 +145,8 @@ const el = {
 };
 
 let fotos = [];
+let abordagens = 0;
+let autos = 0;
 let localEditado = false;
 let enviandoZap = false;
 let avisoTimer = null;
@@ -209,9 +234,20 @@ const sinistroAtual = () => (ehSinistro() ? el.sinistro.value : "");
 /* Remove marcadores do WhatsApp (* _ ~ `) do texto livre digitado. */
 const limparMarcacao = (s) => String(s == null ? "" : s).replace(/[*_~`]/g, "");
 
+const tituloComNome = (prefixo, nome) => {
+  const limpo = String(nome || "").trim().toUpperCase();
+  return limpo ? `${prefixo} — ${limpo}` : prefixo;
+};
+
 const tituloTexto = () => {
+  const t = tipoAtual();
   const base = limparMarcacao(
-    el.titulo.value.trim() || tipoAtual().titulo || tipoAtual().nome
+    el.titulo.value.trim() ||
+      (t.id === "apoio"
+        ? tituloComNome("APOIO", el.nomeApoio.value)
+        : t.id === "operacao"
+          ? tituloComNome("OPERAÇÃO", el.nomeApoio.value)
+          : t.titulo || t.nome)
   ).toUpperCase();
   const sinistro = sinistroAtual();
   return sinistro ? `${base} — ${sinistro}`.toUpperCase() : base;
@@ -220,6 +256,40 @@ const tituloTexto = () => {
 /* Local do tipo, com o KM no lugar do marcador {km}. */
 const localDoTipo = (t) =>
   t.local.replace(/\{km\}/g, kmAtual() || "XX,XXX");
+
+/* Card fixo: só o número da viatura, salvo neste aparelho. */
+const CHAVE_VIATURA = "padrao-od:viatura";
+const numeroViatura = (valor) => String(valor || "").replace(/\D/g, "").slice(0, 6);
+
+function atualizarCardViatura() {
+  const numero = numeroViatura(el.viatura.value);
+  if (el.cardViatura) el.cardViatura.classList.toggle("vazia", !numero);
+  if (el.viaturaDica) {
+    el.viaturaDica.textContent = numero
+      ? "Fixa neste aparelho — só altere ao trocar de viatura."
+      : "Informe o número: ele fica fixo neste aparelho.";
+  }
+  return numero;
+}
+
+function salvarViatura() {
+  const numero = atualizarCardViatura();
+  try {
+    if (numero) localStorage.setItem(CHAVE_VIATURA, numero);
+    else localStorage.removeItem(CHAVE_VIATURA);
+  } catch (e) {
+    /* sem localStorage o card continua editável, só não persiste */
+  }
+}
+
+function restaurarViatura() {
+  try {
+    el.viatura.value = numeroViatura(localStorage.getItem(CHAVE_VIATURA) || "");
+  } catch (e) {
+    /* idem */
+  }
+  atualizarCardViatura();
+}
 
 /* Viatura sempre com o prefixo PM-. */
 const formatarViatura = (valor) => {
@@ -234,6 +304,109 @@ const viaturaTexto = () => {
   const v = formatarViatura(el.viatura.value);
   return v || "Não informada";
 };
+
+/* ---------- observação por toques (mesmas regras de lib/observacao.ts) ---------- */
+
+const FRASES_RAPIDAS = [
+  "Pista liberada.",
+  "Trânsito fluindo normalmente.",
+  "Sem alterações no local.",
+  "Guincho acionado.",
+  "Perícia no local.",
+  "Relato policial posteriormente."
+];
+
+/* Checklist do sinistro: substitui as frases gerais nesse tipo. */
+const CHECKLIST_SINISTRO = [
+  "Vítima encaminhada ao hospital.",
+  "Guincho acionado.",
+  "Perícia no local.",
+  "Pista interditada.",
+  "Pista liberada.",
+  "Relato policial posteriormente."
+];
+
+const limparEspacos = (texto) =>
+  texto.replace(/\s+/g, " ").replace(/\s+([.,;])/g, "$1").trim();
+
+const contemFrase = (texto, frase) =>
+  limparEspacos(String(texto == null ? "" : texto)).includes(frase);
+
+/* Tocar na frase acrescenta à observação; tocar de novo remove. */
+const alternarFrase = (texto, frase) => {
+  const atual = String(texto == null ? "" : texto);
+  if (contemFrase(atual, frase)) {
+    /* Remove só a frase, preservando as quebras de linha digitadas à mão. */
+    const padrao = new RegExp(
+      frase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+")
+    );
+    return atual
+      .replace(padrao, " ")
+      .replace(/[ \t]+([.,;])/g, "$1")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n[ \t]+/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+  const base = atual.trim();
+  return base ? `${base} ${frase}` : frase;
+};
+
+/* Frase dos contadores, ex.: "12 abordagens, 3 autos de infração lavrados." */
+const fraseContadores = () => {
+  const partes = [];
+  if (abordagens > 0) {
+    partes.push(abordagens === 1 ? "1 abordagem" : `${abordagens} abordagens`);
+  }
+  if (autos > 0) {
+    partes.push(
+      autos === 1 ? "1 auto de infração lavrado" : `${autos} autos de infração lavrados`
+    );
+  }
+  return partes.length ? `${partes.join(", ")}.` : "";
+};
+
+/* Observação final: texto digitado/chips + frase dos contadores. */
+const observacaoFinal = () =>
+  [el.observacao.value.trim(), fraseContadores()].filter(Boolean).join(" ");
+
+function renderChips() {
+  const frases = ehSinistro() ? CHECKLIST_SINISTRO : FRASES_RAPIDAS;
+  el.chips.setAttribute(
+    "aria-label",
+    ehSinistro() ? "Checklist do sinistro" : "Frases rápidas"
+  );
+  el.chips.innerHTML = "";
+  frases.forEach((frase) => {
+    const ativa = contemFrase(el.observacao.value, frase);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `chip${ativa ? " ativo" : ""}`;
+    btn.setAttribute("aria-pressed", String(ativa));
+    btn.textContent = frase.replace(/\.$/, "");
+    btn.addEventListener("click", () => {
+      el.observacao.value = alternarFrase(el.observacao.value, frase);
+      renderChips();
+      el.relatorio.hidden = true;
+      atualizarPrevia();
+    });
+    el.chips.appendChild(btn);
+  });
+}
+
+function renderContadores() {
+  el.abordagensValor.textContent = String(abordagens);
+  el.autosValor.textContent = String(autos);
+  $("abordagens-menos").disabled = abordagens === 0;
+  $("autos-menos").disabled = autos === 0;
+}
+
+function zerarContadores() {
+  abordagens = 0;
+  autos = 0;
+  renderContadores();
+}
 
 /* ---------- inicialização ---------- */
 
@@ -261,14 +434,46 @@ function preencherTipos() {
     .join("");
 }
 
+/* Atalhos por tipo: acesso rápido e ?tipo= da tela inicial. */
+function renderAtalhos() {
+  document.querySelectorAll(".atalho").forEach((btn) => {
+    const ativo =
+      btn.dataset.tipo === el.tipo.value &&
+      (!btn.dataset.sentido || btn.dataset.sentido === el.sentido.value);
+    btn.classList.toggle("ativo", ativo);
+    btn.setAttribute("aria-pressed", String(ativo));
+  });
+}
+
+/* Atalho fixo: tipo + sentido já selecionado (ex.: reversão Centro/Bairro). */
+function aplicarAtalho(tipoId, sentido) {
+  el.tipo.value = tipoId;
+  aplicarTipo();
+  if (sentido && sentidosDoTipo()?.includes(sentido)) {
+    el.sentido.value = sentido;
+    aplicarKmDoSentido();
+    if (!localEditado) el.local.value = localDoTipo(tipoAtual());
+  }
+  renderAtalhos();
+  atualizarPrevia();
+}
+
 function iniciar() {
+  restaurarViatura();
   preencherTipos();
 
   const a = agora();
   el.data.value = a.data;
   el.hora.value = a.hora;
 
-  aplicarTipo(true);
+  const params = new URLSearchParams(window.location.search);
+  const tipoAtalho = params.get("tipo");
+  if (tipoAtalho && TIPOS.some((t) => t.id === tipoAtalho)) {
+    aplicarAtalho(tipoAtalho, params.get("sentido") || "");
+  } else {
+    aplicarTipo(true);
+    renderAtalhos();
+  }
 }
 
 function preencherSentidos() {
@@ -289,7 +494,21 @@ function aplicarKmDoSentido() {
 
 function aplicarTipo() {
   const t = tipoAtual();
+  if (el.campoApoio) {
+    const manual = t.id === "apoio" || t.id === "operacao";
+    el.campoApoio.hidden = !manual;
+    if (manual && el.rotuloNomeManual) {
+      el.rotuloNomeManual.textContent =
+        t.id === "apoio" ? "Nome do apoio" : "Nome da operação";
+      el.nomeApoio.placeholder =
+        t.id === "apoio"
+          ? "EX.: MANUTENÇÃO DA PONTE, EVENTO"
+          : "EX.: LEI SECA, RADAR MÓVEL, BLITZ";
+    }
+  }
   el.observacao.value = t.obs || "";
+  zerarContadores();
+  renderChips();
   localEditado = false;
   const comSentido = !!sentidosDoTipo();
   if (comSentido) {
@@ -389,7 +608,7 @@ function gerarRelatorio(ev) {
   const local = localComKm(el.local.value.trim() || t.local, kmAtual());
   const viatura = viaturaTexto();
   const sentido = sentidoAtual();
-  const observacao = el.observacao.value.trim();
+  const observacao = observacaoFinal();
   const negrito = el.tituloNegrito.checked;
   const geradoEm = new Date().toLocaleString("pt-BR");
 
@@ -417,9 +636,9 @@ function gerarRelatorio(ev) {
       <div><dt>Data</dt><dd>${esc(dataBR(el.data.value)) || "—"}</dd></div>
       ${el.hora.value ? `<div><dt>Hora de início</dt><dd>${esc(el.hora.value)}</dd></div>` : ""}
       <div><dt>Viatura</dt><dd>${esc(viatura)}</dd></div>
+      ${local ? `<div><dt>Local</dt><dd>${esc(local)}</dd></div>` : ""}
       ${sentido ? `<div><dt>Sentido</dt><dd>${esc(sentido)}</dd></div>` : ""}
       ${sinistroAtual() ? `<div><dt>Sinistro</dt><dd>${esc(sinistroAtual())}</dd></div>` : ""}
-      ${local ? `<div><dt>Local</dt><dd>${esc(local)}</dd></div>` : ""}
     </dl>
 
     ${observacao ? `<h3>Observação</h3><div class="body">${esc(observacao)}</div>` : ""}
@@ -449,7 +668,7 @@ function mensagemWhatsApp() {
     kmAtual()
   );
   const sentido = sentidoAtual();
-  const observacao = limparMarcacao(el.observacao.value.trim());
+  const observacao = limparMarcacao(observacaoFinal());
 
   const linhas = [cabecalho];
 
@@ -459,15 +678,17 @@ function mensagemWhatsApp() {
   }
 
   linhas.push(`*VIATURA:* ${viaturaTexto()}`);
-  if (sentido) linhas.push(`*SENTIDO:* ${sentido}`);
 
   // Em todos os tipos: KM junto do local, numa frase só, sem linha separada.
+  // O local vem antes do sentido (ex.: fiscalização de velocidade).
   // No sinistro (modelo fixo), a observação vai em negrito, em frase separada
   // logo depois do local.
   if (local) {
     const texto = ehSinistro() && observacao ? `${local},` : local;
     linhas.push(`*LOCAL:* ${texto}`);
   }
+
+  if (sentido) linhas.push(`*SENTIDO:* ${sentido}`);
 
   if (ehSinistro()) {
     if (observacao) linhas.push(`*${observacao}*`);
@@ -657,6 +878,8 @@ async function copiarMensagem() {
 
 function limparTudo() {
   el.form.reset();
+  // A viatura do card fixo não é apagada: só muda ao trocar de viatura.
+  restaurarViatura();
   const a = agora();
   el.data.value = a.data;
   el.hora.value = a.hora;
@@ -665,6 +888,7 @@ function limparTudo() {
   localEditado = false;
   fotos = [];
   aplicarTipo(true);
+  renderAtalhos();
   renderFotos();
   el.relatorio.hidden = true;
   el.relatorio.innerHTML = "";
@@ -674,10 +898,19 @@ function limparTudo() {
 
 /* ---------- eventos ---------- */
 
-el.tipo.addEventListener("change", aplicarTipo);
+el.tipo.addEventListener("change", () => {
+  aplicarTipo();
+  renderAtalhos();
+});
+document.querySelectorAll(".atalho").forEach((btn) => {
+  btn.addEventListener("click", () =>
+    aplicarAtalho(btn.dataset.tipo, btn.dataset.sentido || "")
+  );
+});
 
 el.sentido.addEventListener("change", () => {
   aplicarKmDoSentido();
+  renderAtalhos();
   if (!localEditado) el.local.value = localDoTipo(tipoAtual());
   el.relatorio.hidden = true;
 });
@@ -702,24 +935,19 @@ el.local.addEventListener("input", () => {
 });
 
 el.viatura.addEventListener("input", () => {
-  const formatado = formatarViatura(el.viatura.value);
-  if (formatado !== el.viatura.value) {
-    el.viatura.value = formatado;
-    try {
-      el.viatura.setSelectionRange(formatado.length, formatado.length);
-    } catch (e) {
-      /* campo sem foco em alguns navegadores */
-    }
-  }
+  const numero = numeroViatura(el.viatura.value);
+  if (numero !== el.viatura.value) el.viatura.value = numero;
+  salvarViatura();
   el.relatorio.hidden = true;
 });
+el.viatura.addEventListener("focus", () => el.viatura.select());
 
 el.titulo.addEventListener("input", normalizarTitulo);
 el.tituloNegrito.addEventListener("change", () => {
   el.relatorio.hidden = true;
 });
 
-["local", "data", "hora", "viatura", "sentido", "sinistro", "observacao"].forEach((k) => {
+["local", "data", "hora", "viatura", "sentido", "sinistro", "observacao", "nomeApoio"].forEach((k) => {
   el[k].addEventListener("input", () => {
     el.relatorio.hidden = true;
     atualizarPrevia();
@@ -746,6 +974,24 @@ el.dropzone.addEventListener("drop", (e) => {
   adicionarFotos(e.dataTransfer.files);
 });
 
+/* Contadores de abordagens e autos: viram frase na observação. */
+[
+  ["abordagens-menos", () => (abordagens = Math.max(0, abordagens - 1))],
+  ["abordagens-mais", () => (abordagens = Math.min(999, abordagens + 1))],
+  ["autos-menos", () => (autos = Math.max(0, autos - 1))],
+  ["autos-mais", () => (autos = Math.min(999, autos + 1))]
+].forEach(([id, mudar]) => {
+  $(id).addEventListener("click", () => {
+    mudar();
+    renderContadores();
+    el.relatorio.hidden = true;
+    atualizarPrevia();
+  });
+});
+
+/* Digitar na observação pode ligar/desligar o destaque dos chips. */
+el.observacao.addEventListener("input", renderChips);
+
 el.form.addEventListener("submit", gerarRelatorio);
 el.btnWhats.addEventListener("click", compartilhar);
 el.btnZapFotos.addEventListener("click", compartilhar);
@@ -759,3 +1005,52 @@ el.btnImprimirTopo.addEventListener("click", () => {
 
 renderFotos();
 iniciar();
+
+/* PWA: registra o service worker para abrir e funcionar offline. */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {
+    /* sem service worker o app continua funcionando online */
+  });
+}
+
+/* Botão "Instalar app": Android/Chrome abre a instalação nativa;
+   iPhone/Safari mostra o passo a passo. Já instalado, o botão some. */
+(function instalarPwa() {
+  const btn = $("btn-instalar");
+  const dica = $("instalar-dica");
+  if (!btn || !dica) return;
+
+  const jaInstalado =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+  if (jaInstalado) {
+    btn.hidden = true;
+    return;
+  }
+
+  let eventoInstalar = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    eventoInstalar = e;
+  });
+  window.addEventListener("appinstalled", () => {
+    btn.hidden = true;
+    dica.hidden = true;
+    eventoInstalar = null;
+  });
+
+  btn.addEventListener("click", async () => {
+    if (eventoInstalar) {
+      await eventoInstalar.prompt();
+      const escolha = await eventoInstalar.userChoice;
+      if (escolha.outcome === "accepted") btn.hidden = true;
+      eventoInstalar = null;
+      return;
+    }
+    const ehIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    dica.textContent = ehIos
+      ? "No Safari, toque em Compartilhar (⬆️) e depois em “Adicionar à Tela de Início”."
+      : "Abra o menu do navegador (⋮) e toque em “Instalar app” ou “Adicionar à tela inicial”.";
+    dica.hidden = !dica.hidden;
+  });
+})();

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dataBR, formatarKm, formatarViatura, localComKm } from "./formato.ts";
+import { dataBR, formatarKm, formatarViatura, localComKm, numeroViatura, tituloApoio, tituloOperacao } from "./formato.ts";
 import { linkWaMe, limparMarcacao, montarMensagem } from "./whatsapp.ts";
+import { TIPOS } from "./tipos.ts";
 
 test("formatarKm: ponto único é decimal", () => {
   assert.equal(formatarKm("12.500", false), "12,500");
@@ -174,4 +175,85 @@ test("montarMensagem: KM junto do local em todos os tipos, sem linha de KM", () 
   assert.ok(msg.includes("*LOCAL:* Rodovia SC-405, KM 12,500, Florianópolis/SC"));
   assert.ok(!msg.includes("*KM:*"));
   assert.ok(msg.includes("*OBSERVAÇÃO:* 4 abordagens."));
+});
+
+test("montarMensagem: local antes do sentido na fiscalização de velocidade", () => {
+  const msg = montarMensagem({
+    // O Formulario já entrega o título em maiúsculas.
+    titulo: "FISCALIZAÇÃO DE VELOCIDADE (RADAR)",
+    tituloNegrito: true,
+    tipoNome: "Fiscalização de velocidade (radar)",
+    incluirDataHora: false,
+    data: "2026-12-14",
+    hora: "",
+    viatura: "PM-5591",
+    km: "32,600",
+    sentido: "Bairro → Centro",
+    sinistro: "",
+    local: "Rodovia SC-401, Florianópolis/SC",
+    observacao: "",
+    geradoEm: "",
+    fotos: []
+  });
+
+  assert.equal(
+    msg,
+    [
+      "*FISCALIZAÇÃO DE VELOCIDADE (RADAR)*",
+      "*VIATURA:* PM-5591",
+      "*LOCAL:* Rodovia SC-401, KM 32,600, Florianópolis/SC",
+      "*SENTIDO:* Bairro → Centro"
+    ].join("\n")
+  );
+});
+test("ronda-aeroporto: aeroporto só no local, sem repetir no título/observação", () => {
+  const tipo = TIPOS.find((t) => t.id === "ronda-aeroporto");
+  assert.ok(tipo);
+
+  const msg = montarMensagem({
+    titulo: (tipo.titulo ?? tipo.nome).toUpperCase(),
+    tituloNegrito: true,
+    tipoNome: tipo.nome,
+    incluirDataHora: false,
+    data: "2026-12-15",
+    hora: "",
+    viatura: "PM-6997",
+    km: "",
+    sentido: "",
+    sinistro: "",
+    local: tipo.local,
+    observacao: tipo.obs ?? "",
+    geradoEm: "",
+    fotos: []
+  });
+
+  assert.equal(
+    msg,
+    [
+      "*RONDA OSTENSIVA E PREVENTIVA*",
+      "*VIATURA:* PM-6997",
+      "*LOCAL:* Rodovia de acesso ao aeroporto (SC-A401A) — Florianópolis/SC",
+      "*OBSERVAÇÃO:* Fiscalização com foco em veículos estacionados de forma irregular no acostamento."
+    ].join("\n")
+  );
+});
+
+test("numeroViatura: card fixo guarda só os dígitos", () => {
+  assert.equal(numeroViatura("6997"), "6997");
+  assert.equal(numeroViatura("PM-6997"), "6997");
+  assert.equal(numeroViatura("pm 5591"), "5591");
+  assert.equal(numeroViatura(""), "");
+  assert.equal(numeroViatura("1234567"), "123456");
+  assert.equal(formatarViatura(numeroViatura("6997")), "PM-6997");
+});
+
+test("tituloApoio: nome manual entra no título", () => {
+  assert.equal(tituloApoio("Manutenção da Ponte"), "APOIO — MANUTENÇÃO DA PONTE");
+  assert.equal(tituloApoio("  evento  "), "APOIO — EVENTO");
+  assert.equal(tituloApoio(""), "APOIO");
+});
+
+test("tituloOperacao: nome manual entra no título", () => {
+  assert.equal(tituloOperacao("Lei Seca"), "OPERAÇÃO — LEI SECA");
+  assert.equal(tituloOperacao(""), "OPERAÇÃO");
 });

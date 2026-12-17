@@ -67,6 +67,12 @@ export const localComKm = (local: string, km: string): string => {
     : `${l}, KM ${k}`;
 };
 
+/** Só o número da viatura (o card fixo guarda apenas os dígitos). */
+export const numeroViatura = (valor: string): string =>
+  String(valor || "")
+    .replace(/\D/g, "")
+    .slice(0, 6);
+
 /** Viatura sempre com o prefixo PM-. */
 export const formatarViatura = (valor: string): string => {
   const limpo = String(valor || "")
@@ -75,3 +81,13 @@ export const formatarViatura = (valor: string): string => {
     .replace(/^PM/, "");
   return limpo ? `PM-${limpo}` : "";
 };
+
+/** Título com nome manual: "APOIO — NOME" / "OPERAÇÃO — NOME". */
+export const tituloComNome = (prefixo: string, nome: string): string => {
+  const limpo = String(nome || "").trim().toUpperCase();
+  return limpo ? `${prefixo} — ${limpo}` : prefixo;
+};
+
+export const tituloApoio = (nome: string): string => tituloComNome("APOIO", nome);
+export const tituloOperacao = (nome: string): string =>
+  tituloComNome("OPERAÇÃO", nome);
