@@ -146,6 +146,32 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Apoio",
+      "short_name": "Apoio",
+      "description": "Apoio — nome do apoio digitado manualmente",
+      "url": "./?tipo=apoio",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Operação",
+      "short_name": "Operação",
+      "description": "Operação — nome da operação digitado manualmente",
+      "url": "./?tipo=operacao",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

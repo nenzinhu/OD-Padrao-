@@ -165,6 +165,22 @@ export const TIPOS: TipoOrdem[] = [
       "Fiscalização com foco em veículos estacionados de forma irregular no acostamento."
   },
   {
+    id: "apoio",
+    nome: "Apoio",
+    grupo: "Apoio",
+    titulo: "Apoio",
+    local: "Rodovia SC-405, Florianópolis/SC",
+    rodovia: "SC-405"
+  },
+  {
+    id: "operacao",
+    nome: "Operação",
+    grupo: "Operação",
+    titulo: "Operação",
+    local: "Rodovia SC-405, Florianópolis/SC",
+    rodovia: "SC-405"
+  },
+  {
     id: "ponto-p115",
     nome: "P115 — Rua Laura Duarte dos Prazeres (SC-405)",
     grupo: "Fiscalização",

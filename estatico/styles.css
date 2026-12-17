@@ -674,3 +674,6 @@ input:focus, select:focus, textarea:focus {
   .topbar, .card-viatura, .atalho, .card:not(.card-viatura) { animation: none; }
   .atalho:active, .chip:active, .btn:active { transform: none; }
 }
+
+.atalho:nth-last-child(-n + 2) { grid-column: 1 / -1; }
+#campo-apoio input { text-transform: uppercase; font-weight: 600; }

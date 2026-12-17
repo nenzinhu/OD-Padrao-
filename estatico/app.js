@@ -46,6 +46,18 @@ const TIPOS = [
       "Fiscalização com foco em veículos estacionados de forma irregular no acostamento."
   },
   {
+    id: "apoio",
+    nome: "Apoio",
+    titulo: "Apoio",
+    local: "Rodovia SC-405, Florianópolis/SC"
+  },
+  {
+    id: "operacao",
+    nome: "Operação",
+    titulo: "Operação",
+    local: "Rodovia SC-405, Florianópolis/SC"
+  },
+  {
     id: "ponto-p115",
     nome: "P115 — Rua Laura Duarte dos Prazeres (SC-405)",
     titulo: "P-115",
@@ -82,7 +94,9 @@ const GRUPOS = {
   "reversao-sc405": "Operação de pista",
   "ponte-fechamento-manutencao": "Ponte Hercílio Luz",
   "ponte-fechamento-pedestres": "Ponte Hercílio Luz",
-  "ponte-abertura": "Ponte Hercílio Luz"
+  "ponte-abertura": "Ponte Hercílio Luz",
+  "apoio": "Apoio",
+  "operacao": "Operação"
 };
 
 const $ = (id) => document.getElementById(id);
@@ -99,6 +113,9 @@ const el = {
   viaturaDica: $("viatura-dica"),
   km: $("km"),
   tipo: $("tipo"),
+  campoApoio: $("campo-apoio"),
+  nomeApoio: $("nome-apoio"),
+  rotuloNomeManual: $("rotulo-nome-manual"),
   sentido: $("sentido"),
   campoSentido: $("campo-sentido"),
   sinistro: $("sinistro"),
@@ -217,9 +234,20 @@ const sinistroAtual = () => (ehSinistro() ? el.sinistro.value : "");
 /* Remove marcadores do WhatsApp (* _ ~ `) do texto livre digitado. */
 const limparMarcacao = (s) => String(s == null ? "" : s).replace(/[*_~`]/g, "");
 
+const tituloComNome = (prefixo, nome) => {
+  const limpo = String(nome || "").trim().toUpperCase();
+  return limpo ? `${prefixo} — ${limpo}` : prefixo;
+};
+
 const tituloTexto = () => {
+  const t = tipoAtual();
   const base = limparMarcacao(
-    el.titulo.value.trim() || tipoAtual().titulo || tipoAtual().nome
+    el.titulo.value.trim() ||
+      (t.id === "apoio"
+        ? tituloComNome("APOIO", el.nomeApoio.value)
+        : t.id === "operacao"
+          ? tituloComNome("OPERAÇÃO", el.nomeApoio.value)
+          : t.titulo || t.nome)
   ).toUpperCase();
   const sinistro = sinistroAtual();
   return sinistro ? `${base} — ${sinistro}`.toUpperCase() : base;
@@ -466,6 +494,18 @@ function aplicarKmDoSentido() {
 
 function aplicarTipo() {
   const t = tipoAtual();
+  if (el.campoApoio) {
+    const manual = t.id === "apoio" || t.id === "operacao";
+    el.campoApoio.hidden = !manual;
+    if (manual && el.rotuloNomeManual) {
+      el.rotuloNomeManual.textContent =
+        t.id === "apoio" ? "Nome do apoio" : "Nome da operação";
+      el.nomeApoio.placeholder =
+        t.id === "apoio"
+          ? "EX.: MANUTENÇÃO DA PONTE, EVENTO"
+          : "EX.: LEI SECA, RADAR MÓVEL, BLITZ";
+    }
+  }
   el.observacao.value = t.obs || "";
   zerarContadores();
   renderChips();
@@ -907,7 +947,7 @@ el.tituloNegrito.addEventListener("change", () => {
   el.relatorio.hidden = true;
 });
 
-["local", "data", "hora", "viatura", "sentido", "sinistro", "observacao"].forEach((k) => {
+["local", "data", "hora", "viatura", "sentido", "sinistro", "observacao", "nomeApoio"].forEach((k) => {
   el[k].addEventListener("input", () => {
     el.relatorio.hidden = true;
     atualizarPrevia();

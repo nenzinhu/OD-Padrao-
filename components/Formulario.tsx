@@ -11,7 +11,15 @@ import {
   type Foto,
   type TipoOrdem
 } from "@/lib/tipos";
-import { agora, dataBR, formatarKm, formatarViatura, numeroViatura } from "@/lib/formato";
+import {
+  agora,
+  dataBR,
+  formatarKm,
+  formatarViatura,
+  numeroViatura,
+  tituloApoio,
+  tituloOperacao
+} from "@/lib/formato";
 import { linkWaMe, montarMensagem } from "@/lib/whatsapp";
 import {
   CHECKLIST_SINISTRO,
@@ -40,6 +48,8 @@ export default function Formulario() {
   const tipo = TIPOS.find((t) => t.id === tipoId) ?? TIPO_INICIAL;
 
   const [titulo, setTitulo] = useState("");
+  const [nomeApoio, setNomeApoio] = useState("");
+  const [nomeOperacao, setNomeOperacao] = useState("");
   const [tituloNegrito, setTituloNegrito] = useState(true);
   const [data, setData] = useState("");
   const [hora, setHora] = useState("");
@@ -99,7 +109,14 @@ export default function Formulario() {
     }
   }, [relatorio]);
 
-  const tituloTexto = (titulo.trim() || tipo.titulo || tipo.nome).toUpperCase();
+  const tituloTexto = (
+    titulo.trim() ||
+    (tipo.id === "apoio"
+      ? tituloApoio(nomeApoio)
+      : tipo.id === "operacao"
+        ? tituloOperacao(nomeOperacao)
+        : tipo.titulo || tipo.nome)
+  ).toUpperCase();
   const viaturaTexto = formatarViatura(viatura) || "Não informada";
   // Linha do compartilhamento nativo: título + gravidade, como no WhatsApp.
   const tituloShare = tipo.gravidades
@@ -246,6 +263,8 @@ export default function Formulario() {
     const a = agora();
     setTipoId(TIPO_INICIAL.id);
     setTitulo("");
+    setNomeApoio("");
+    setNomeOperacao("");
     setTituloNegrito(true);
     setData(a.data);
     setHora(a.hora);
@@ -406,6 +425,31 @@ export default function Formulario() {
                 ))}
               </select>
             </label>
+
+            {tipo.id === "apoio" || tipo.id === "operacao" ? (
+              <label className="campo campo-apoio">
+                <span>
+                  {tipo.id === "apoio" ? "Nome do apoio" : "Nome da operação"}
+                </span>
+                <input
+                  type="text"
+                  value={tipo.id === "apoio" ? nomeApoio : nomeOperacao}
+                  onChange={(ev) => {
+                    const valor = ev.target.value.toUpperCase();
+                    if (tipo.id === "apoio") setNomeApoio(valor);
+                    else setNomeOperacao(valor);
+                    setRelatorio(null);
+                  }}
+                  placeholder={
+                    tipo.id === "apoio"
+                      ? "EX.: MANUTENÇÃO DA PONTE, EVENTO"
+                      : "EX.: LEI SECA, RADAR MÓVEL, BLITZ"
+                  }
+                  autoComplete="off"
+                  maxLength={60}
+                />
+              </label>
+            ) : null}
 
             <label className="campo campo-rodovia">
               <span>Rodovia / acesso</span>

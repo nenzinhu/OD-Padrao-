@@ -3,7 +3,7 @@
  * primeira visita com internet. Os dados do formulário nunca saem do
  * aparelho; aqui só ficam em cache a página e os arquivos do app.
  */
-const CACHE = "padrao-od-v4";
+const CACHE = "padrao-od-v5";
 const ESSENCIAIS = ["/", "/favicon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (ev) => {

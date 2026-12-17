@@ -56,6 +56,16 @@ export const ATALHOS_TIPO: AtalhoTipo[] = [
     nome: "Reversão Bairro",
     descricao: "Reversão da pista SC-405 — Duas Pistas liberada sentido Bairro",
     sentido: "Duas Pistas liberada sentido Bairro"
+  },
+  {
+    tipoId: "apoio",
+    nome: "Apoio",
+    descricao: "Apoio — nome do apoio digitado manualmente"
+  },
+  {
+    tipoId: "operacao",
+    nome: "Operação",
+    descricao: "Operação — nome da operação digitado manualmente"
   }
 ];
 

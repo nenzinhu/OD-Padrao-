@@ -1255,3 +1255,7 @@ select {
     transform: none;
   }
 }
+
+.atalho:nth-last-child(-n + 2) { grid-column: 1 / -1; }
+.campo-apoio { margin-top: 14px; }
+.campo-apoio input { text-transform: uppercase; font-weight: 600; }

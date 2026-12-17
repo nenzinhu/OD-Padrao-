@@ -53,3 +53,13 @@ test("reversão dos dois lados é atalho fixo, com sentido e KM do lado", () => 
     sentido: ""
   });
 });
+
+test("apoio é card fixo com nome manual", () => {
+  assert.ok(ATALHOS_TIPO.some((a) => a.tipoId === "apoio" && a.nome === "Apoio"));
+  assert.equal(tipoDoAtalho("?tipo=apoio"), "apoio");
+});
+
+test("operação é card fixo com nome manual", () => {
+  assert.ok(ATALHOS_TIPO.some((a) => a.tipoId === "operacao" && a.nome === "Operação"));
+  assert.equal(tipoDoAtalho("?tipo=operacao"), "operacao");
+});

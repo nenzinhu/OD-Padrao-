@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dataBR, formatarKm, formatarViatura, localComKm, numeroViatura } from "./formato.ts";
+import { dataBR, formatarKm, formatarViatura, localComKm, numeroViatura, tituloApoio, tituloOperacao } from "./formato.ts";
 import { linkWaMe, limparMarcacao, montarMensagem } from "./whatsapp.ts";
 import { TIPOS } from "./tipos.ts";
 
@@ -245,4 +245,15 @@ test("numeroViatura: card fixo guarda só os dígitos", () => {
   assert.equal(numeroViatura(""), "");
   assert.equal(numeroViatura("1234567"), "123456");
   assert.equal(formatarViatura(numeroViatura("6997")), "PM-6997");
+});
+
+test("tituloApoio: nome manual entra no título", () => {
+  assert.equal(tituloApoio("Manutenção da Ponte"), "APOIO — MANUTENÇÃO DA PONTE");
+  assert.equal(tituloApoio("  evento  "), "APOIO — EVENTO");
+  assert.equal(tituloApoio(""), "APOIO");
+});
+
+test("tituloOperacao: nome manual entra no título", () => {
+  assert.equal(tituloOperacao("Lei Seca"), "OPERAÇÃO — LEI SECA");
+  assert.equal(tituloOperacao(""), "OPERAÇÃO");
 });

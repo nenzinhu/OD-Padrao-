@@ -81,3 +81,13 @@ export const formatarViatura = (valor: string): string => {
     .replace(/^PM/, "");
   return limpo ? `PM-${limpo}` : "";
 };
+
+/** Título com nome manual: "APOIO — NOME" / "OPERAÇÃO — NOME". */
+export const tituloComNome = (prefixo: string, nome: string): string => {
+  const limpo = String(nome || "").trim().toUpperCase();
+  return limpo ? `${prefixo} — ${limpo}` : prefixo;
+};
+
+export const tituloApoio = (nome: string): string => tituloComNome("APOIO", nome);
+export const tituloOperacao = (nome: string): string =>
+  tituloComNome("OPERAÇÃO", nome);
