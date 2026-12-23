@@ -196,7 +196,7 @@ export const TIPOS: TipoOrdem[] = [
     grupo: "Prevenção",
     local: "Rodovia SC-XXX, Florianópolis/SC",
     obs:
-      "Emprego da viatura em posicionamento visível para reforço da presença policial, prevenção e divulgação institucional da PMRv-SC."
+      "Policiamento rodoviário ostensivo no local, reforçando a presença da PMRv junto aos usuários da rodovia."
   }
 ];
 
