@@ -64,6 +64,13 @@ const TIPOS = [
     local: "Rodovia SC-405, em frente à Rua Laura Duarte dos Prazeres",
     obs:
       "Monitoramento e fiscalização de conversão à esquerda proibida no acesso da Rua Laura Duarte dos Prazeres para a SC-405 (placa R-4a / Art. 207 do CTB)."
+  },
+  {
+    id: "presenca-ostensiva",
+    nome: "Presença ostensiva (visibilidade)",
+    local: "Rodovia SC-XXX, Florianópolis/SC",
+    obs:
+      "Emprego da viatura em posicionamento visível para reforço da presença policial, prevenção e divulgação institucional da PMRv-SC."
   }
 ];
 
@@ -90,6 +97,7 @@ const GRUPOS = {
   "fiscalizacao-velocidade": "Fiscalização",
   "ronda-aeroporto": "Fiscalização",
   "ponto-p115": "Fiscalização",
+  "presenca-ostensiva": "Prevenção",
   "sinistro-transito": "Sinistro",
   "reversao-sc405": "Operação de pista",
   "ponte-fechamento-manutencao": "Ponte Hercílio Luz",

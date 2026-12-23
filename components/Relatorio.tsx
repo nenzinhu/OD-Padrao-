@@ -34,17 +34,16 @@ export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
         </button>
       </div>
 
+      {/* Cards fixos: mesma ordem e mesmo tipo em todo relatório. */}
       <dl className="meta">
         <div>
           <dt>Data</dt>
           <dd>{dataBR(dados.data) || "—"}</dd>
         </div>
-        {hora ? (
-          <div>
-            <dt>Hora de início</dt>
-            <dd>{hora}</dd>
-          </div>
-        ) : null}
+        <div>
+          <dt>Hora de início</dt>
+          <dd>{hora || "—"}</dd>
+        </div>
         <div>
           <dt>Viatura</dt>
           <dd>{dados.viatura}</dd>

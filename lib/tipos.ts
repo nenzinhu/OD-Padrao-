@@ -189,6 +189,14 @@ export const TIPOS: TipoOrdem[] = [
     rodovia: "SC-405",
     obs:
       "Monitoramento e fiscalização de conversão à esquerda proibida no acesso da Rua Laura Duarte dos Prazeres para a SC-405 (placa R-4a / Art. 207 do CTB)."
+  },
+  {
+    id: "presenca-ostensiva",
+    nome: "Presença ostensiva (visibilidade)",
+    grupo: "Prevenção",
+    local: "Rodovia SC-XXX, Florianópolis/SC",
+    obs:
+      "Emprego da viatura em posicionamento visível para reforço da presença policial, prevenção e divulgação institucional da PMRv-SC."
   }
 ];
 

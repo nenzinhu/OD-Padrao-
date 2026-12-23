@@ -154,6 +154,63 @@ test("montarMensagem: sinistro com observacao em negrito depois do local", () =>
   );
 });
 
+test("presenca-ostensiva: exemplo de visibilidade no formato do WhatsApp", () => {
+  const tipo = TIPOS.find((t) => t.id === "presenca-ostensiva");
+  assert.ok(tipo);
+  assert.equal(tipo.nome, "Presença ostensiva (visibilidade)");
+  assert.equal(tipo.local, "Rodovia SC-XXX, Florianópolis/SC");
+  assert.equal(
+    tipo.obs,
+    "Emprego da viatura em posicionamento visível para reforço da presença policial, prevenção e divulgação institucional da PMRv-SC."
+  );
+
+  const msg = montarMensagem({
+    titulo: tipo.nome,
+    tituloNegrito: true,
+    tipoNome: tipo.nome,
+    incluirDataHora: false,
+    data: "",
+    hora: "",
+    viatura: "PM-XXX",
+    km: "",
+    sentido: "",
+    sinistro: "",
+    local: tipo.local,
+    observacao: tipo.obs ?? "",
+    geradoEm: "",
+    fotos: []
+  });
+
+  assert.equal(
+    msg,
+    [
+      "*PRESENÇA OSTENSIVA (VISIBILIDADE)*",
+      "*VIATURA:* PM-XXX",
+      "*LOCAL:* Rodovia SC-XXX, Florianópolis/SC",
+      "*OBSERVAÇÃO:* Emprego da viatura em posicionamento visível para reforço da presença policial, prevenção e divulgação institucional da PMRv-SC."
+    ].join("\n")
+  );
+
+  // Com KM preenchido, ele entra junto do local, numa frase só.
+  const comKm = montarMensagem({
+    titulo: tipo.nome,
+    tituloNegrito: true,
+    tipoNome: tipo.nome,
+    incluirDataHora: false,
+    data: "",
+    hora: "",
+    viatura: "PM-XXX",
+    km: "12,500",
+    sentido: "",
+    sinistro: "",
+    local: tipo.local,
+    observacao: tipo.obs ?? "",
+    geradoEm: "",
+    fotos: []
+  });
+  assert.ok(comKm.includes("*LOCAL:* Rodovia SC-XXX, KM 12,500, Florianópolis/SC"));
+});
+
 test("montarMensagem: KM junto do local em todos os tipos, sem linha de KM", () => {
   const msg = montarMensagem({
     titulo: "Fiscalização de trânsito",
