@@ -23,6 +23,12 @@ export type TipoOrdem = {
   gravidades?: string[];
   /** Rodovia padrão do tipo. */
   rodovia?: string;
+  /**
+   * Local e observação fixos: sem campos editáveis de local/observação.
+   * O local sai da rodovia escolhida + KM e a observação é a do tipo,
+   * sempre presente, sem o rótulo "OBSERVAÇÃO:" no texto.
+   */
+  localObservacaoFixos?: boolean;
 };
 
 export type Rodovia = {
@@ -194,7 +200,9 @@ export const TIPOS: TipoOrdem[] = [
     id: "presenca-ostensiva",
     nome: "Presença ostensiva (visibilidade)",
     grupo: "Prevenção",
-    local: "Rodovia SC-XXX, Florianópolis/SC",
+    local: "Rodovia SC-405, Florianópolis/SC",
+    rodovia: "SC-405",
+    localObservacaoFixos: true,
     obs:
       "Policiamento rodoviário ostensivo no local, reforçando a presença da PMRv junto aos usuários da rodovia."
   }
@@ -204,6 +212,8 @@ export const TIPOS: TipoOrdem[] = [
 export const GRUPOS = Array.from(new Set(TIPOS.map((t) => t.grupo)));
 
 export type DadosRelatorio = {
+  /** Id do tipo de ordem (ex.: "presenca-ostensiva"), quando conhecido. */
+  tipoId?: string;
   titulo: string;
   tituloNegrito: boolean;
   tipoNome: string;

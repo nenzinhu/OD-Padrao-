@@ -97,8 +97,13 @@
                  autocomplete="off" maxlength="60" />
         </label>
 
+        <label class="field" id="campo-rodovia">
+          <span>Rodovia / acesso</span>
+          <select id="rodovia" name="rodovia"></select>
+        </label>
+
         <div class="row-local" id="row-local">
-          <label class="field campo-local">
+          <label class="field campo-local" id="campo-local">
             <span>Local / ponto de fiscalização</span>
             <input id="local" name="local" type="text" autocomplete="off" />
           </label>
@@ -123,7 +128,7 @@
         <p class="hint hint-km">KM: máximo 99,000, sempre 3 casas após a vírgula; aceite ponto ou vírgula como decimal (12.500 = 12,500). O sentido aparece na fiscalização de velocidade e na reversão da pista. No sinistro, a gravidade (danos materiais, com vítima ou com óbito) entra no título e o KM entra no local. A hora é opcional em todos os tipos.</p>
       </section>
 
-      <section class="card card-texto">
+      <section class="card card-texto" id="card-observacao">
         <h2>Observação</h2>
         <div class="chips" id="chips" aria-label="Frases rápidas"></div>
         <div class="contadores">

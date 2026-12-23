@@ -45,6 +45,9 @@ export function montarMensagem(dados: DadosRelatorio): string {
 
   if (dados.sinistro) {
     if (observacao) linhas.push(`*${observacao}*`);
+  } else if (observacao && dados.tipoId === "presenca-ostensiva") {
+    // Presença ostensiva: só a descrição fixa, sem o rótulo "OBSERVAÇÃO:".
+    linhas.push(observacao);
   } else if (observacao) {
     linhas.push(`*OBSERVAÇÃO:* ${observacao}`);
   }

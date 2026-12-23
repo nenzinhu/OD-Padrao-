@@ -145,6 +145,11 @@ export default function Formulario() {
     setSentido(primeiroSentido);
     setGravidade(novo.gravidades?.[0] ?? "");
     setRodoviaId(novo.rodovia ?? "SC-405");
+    if (novo.localObservacaoFixos) {
+      // Formato fixo da presença ostensiva: título em negrito, sem data/hora.
+      setTituloNegrito(true);
+      setIncluirDataHora(false);
+    }
     if (novo.kmPorSentido) {
       setKm(formatarKm(novo.kmPorSentido[primeiroSentido] ?? "", true));
     } else {
@@ -190,7 +195,12 @@ export default function Formulario() {
   }
 
   function montarDados(): DadosRelatorio {
+    // Presença ostensiva: local montado da rodovia escolhida (+ KM na
+    // mensagem) e observação fixa do tipo, sem campos editáveis.
+    const fixo = !!tipo.localObservacaoFixos;
+    const rodovia = RODOVIAS.find((r) => r.id === rodoviaId);
     return {
+      tipoId: tipo.id,
       titulo: tituloTexto,
       tituloNegrito,
       tipoNome: tipo.nome,
@@ -201,8 +211,10 @@ export default function Formulario() {
       km: formatarKm(km, true),
       sentido: tipo.sentidos ? sentido : "",
       sinistro: tipo.gravidades ? gravidade : "",
-      local: local.trim(),
-      observacao: observacaoFinal(observacao, abordagens, autos),
+      local: fixo ? (rodovia?.local ?? tipo.local) : local.trim(),
+      observacao: fixo
+        ? (tipo.obs ?? "")
+        : observacaoFinal(observacao, abordagens, autos),
       geradoEm: new Date().toLocaleString("pt-BR"),
       fotos
     };
@@ -471,6 +483,7 @@ export default function Formulario() {
                 tipo.sentidos || tipo.gravidades ? " com-sentido" : ""
               }`}
             >
+              {!tipo.localObservacaoFixos ? (
               <label className="campo campo-local">
                 <span>Local / ponto de fiscalização</span>
                 <input
@@ -483,6 +496,7 @@ export default function Formulario() {
                   autoComplete="off"
                 />
               </label>
+              ) : null}
               <label className="campo">
                 <span>KM</span>
                 <input
@@ -542,6 +556,7 @@ export default function Formulario() {
             </p>
           </section>
 
+          {!tipo.localObservacaoFixos ? (
           <section className="cartao">
             <h2>
               <span className="num">2</span>Observação
@@ -622,6 +637,7 @@ export default function Formulario() {
               vazio, não aparece no relatório nem no WhatsApp.
             </p>
           </section>
+          ) : null}
 
           <section className="cartao">
             <h2>

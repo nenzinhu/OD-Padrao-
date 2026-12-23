@@ -154,28 +154,30 @@ test("montarMensagem: sinistro com observacao em negrito depois do local", () =>
   );
 });
 
-test("presenca-ostensiva: exemplo de visibilidade no formato do WhatsApp", () => {
+test("presenca-ostensiva: exemplo exato, observação fixa sem o rótulo", () => {
   const tipo = TIPOS.find((t) => t.id === "presenca-ostensiva");
   assert.ok(tipo);
   assert.equal(tipo.nome, "Presença ostensiva (visibilidade)");
-  assert.equal(tipo.local, "Rodovia SC-XXX, Florianópolis/SC");
+  assert.equal(tipo.localObservacaoFixos, true);
   assert.equal(
     tipo.obs,
-    "Emprego da viatura em posicionamento visível para reforço da presença policial, prevenção e divulgação institucional da PMRv-SC."
+    "Policiamento rodoviário ostensivo no local, reforçando a presença da PMRv junto aos usuários da rodovia."
   );
 
+  // Local montado da rodovia escolhida (SC-406) + KM, como no formulário.
   const msg = montarMensagem({
-    titulo: tipo.nome,
+    tipoId: tipo.id,
+    titulo: tipo.nome.toUpperCase(),
     tituloNegrito: true,
     tipoNome: tipo.nome,
     incluirDataHora: false,
     data: "",
     hora: "",
-    viatura: "PM-XXX",
-    km: "",
+    viatura: "PM-2025",
+    km: "36,600",
     sentido: "",
     sinistro: "",
-    local: tipo.local,
+    local: "Rodovia SC-406, Florianópolis/SC",
     observacao: tipo.obs ?? "",
     geradoEm: "",
     fotos: []
@@ -185,30 +187,12 @@ test("presenca-ostensiva: exemplo de visibilidade no formato do WhatsApp", () =>
     msg,
     [
       "*PRESENÇA OSTENSIVA (VISIBILIDADE)*",
-      "*VIATURA:* PM-XXX",
-      "*LOCAL:* Rodovia SC-XXX, Florianópolis/SC",
-      "*OBSERVAÇÃO:* Emprego da viatura em posicionamento visível para reforço da presença policial, prevenção e divulgação institucional da PMRv-SC."
+      "*VIATURA:* PM-2025",
+      "*LOCAL:* Rodovia SC-406, KM 36,600, Florianópolis/SC",
+      "Policiamento rodoviário ostensivo no local, reforçando a presença da PMRv junto aos usuários da rodovia."
     ].join("\n")
   );
-
-  // Com KM preenchido, ele entra junto do local, numa frase só.
-  const comKm = montarMensagem({
-    titulo: tipo.nome,
-    tituloNegrito: true,
-    tipoNome: tipo.nome,
-    incluirDataHora: false,
-    data: "",
-    hora: "",
-    viatura: "PM-XXX",
-    km: "12,500",
-    sentido: "",
-    sinistro: "",
-    local: tipo.local,
-    observacao: tipo.obs ?? "",
-    geradoEm: "",
-    fotos: []
-  });
-  assert.ok(comKm.includes("*LOCAL:* Rodovia SC-XXX, KM 12,500, Florianópolis/SC"));
+  assert.ok(!msg.includes("OBSERVAÇÃO:"));
 });
 
 test("montarMensagem: KM junto do local em todos os tipos, sem linha de KM", () => {

@@ -11,6 +11,9 @@ export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
     : dados.titulo;
   // KM junto do local, numa frase só — sem campo separado de KM.
   const local = localComKm(dados.local, dados.km);
+  // Presença ostensiva: mesma ordem do WhatsApp — título, viatura, local e
+  // a descrição fixa, sem o rótulo "Observação".
+  const presenca = dados.tipoId === "presenca-ostensiva";
 
   return (
     <section id="relatorio" className="relatorio" aria-live="polite">
@@ -23,7 +26,7 @@ export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
           >
             {titulo}
           </h2>
-          <p className="relatorio-sub">{dados.tipoNome}</p>
+          {!presenca ? <p className="relatorio-sub">{dados.tipoNome}</p> : null}
         </div>
         <button
           type="button"
@@ -34,6 +37,20 @@ export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
         </button>
       </div>
 
+      {presenca ? (
+        <div className="corpo relatorio-linhas">
+          <p>
+            <strong>VIATURA:</strong> {dados.viatura}
+          </p>
+          {local ? (
+            <p>
+              <strong>LOCAL:</strong> {local}
+            </p>
+          ) : null}
+          {dados.observacao ? <p>{dados.observacao}</p> : null}
+        </div>
+      ) : (
+        <>
       {/* Cards fixos: mesma ordem e mesmo tipo em todo relatório. */}
       <dl className="meta">
         <div>
@@ -74,6 +91,8 @@ export default function Relatorio({ dados }: { dados: DadosRelatorio }) {
           <div className="corpo">{dados.observacao}</div>
         </>
       ) : null}
+        </>
+      )}
 
       <h3>Registro fotográfico</h3>
       {dados.fotos.length ? (

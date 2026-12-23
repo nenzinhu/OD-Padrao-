@@ -68,10 +68,33 @@ const TIPOS = [
   {
     id: "presenca-ostensiva",
     nome: "Presença ostensiva (visibilidade)",
-    local: "Rodovia SC-XXX, Florianópolis/SC",
+    local: "Rodovia SC-405, Florianópolis/SC",
+    rodovia: "SC-405",
+    // Local e observação fixos: sem campos editáveis; o local sai da
+    // rodovia escolhida + KM e a observação é esta, sem o rótulo.
+    localObservacaoFixos: true,
     obs:
       "Policiamento rodoviário ostensivo no local, reforçando a presença da PMRv junto aos usuários da rodovia."
   }
+];
+
+/* Rodovias e acessos de Florianópolis e região (mesma lista do Next). */
+const RODOVIAS = [
+  { id: "SC-400", nome: "SC-400", grupo: "Florianópolis", local: "Rodovia SC-400, Florianópolis/SC" },
+  { id: "SC-401", nome: "SC-401", grupo: "Florianópolis", local: "Rodovia SC-401, Florianópolis/SC" },
+  { id: "SC-402", nome: "SC-402", grupo: "Florianópolis", local: "Rodovia SC-402, Florianópolis/SC" },
+  { id: "SC-403", nome: "SC-403", grupo: "Florianópolis", local: "Rodovia SC-403, Florianópolis/SC" },
+  { id: "SC-404", nome: "SC-404", grupo: "Florianópolis", local: "Rodovia SC-404, Florianópolis/SC" },
+  { id: "SC-405", nome: "SC-405", grupo: "Florianópolis", local: "Rodovia SC-405, Florianópolis/SC" },
+  { id: "SC-406", nome: "SC-406", grupo: "Florianópolis", local: "Rodovia SC-406, Florianópolis/SC" },
+  { id: "acesso-aeroporto", nome: "Acesso Aeroporto Internacional Hercílio Luz", grupo: "Acessos", local: "Rodovia de acesso ao Aeroporto Internacional Hercílio Luz (SC-A401A)" },
+  { id: "aparicio-ramos-cordeiro", nome: "Aparício Ramos Cordeiro", grupo: "Acessos", local: "Rodovia Aparício Ramos Cordeiro — Tapera, Florianópolis/SC" },
+  { id: "ponte-hercilio-luz", nome: "P. Hercílio Luz", grupo: "Pontes", local: "Ponte Hercílio Luz" },
+  { id: "ponte-colombo-machado-salles", nome: "P. C. Machado Salles", grupo: "Pontes", local: "Ponte Colombo Machado Salles" },
+  { id: "ponte-pedro-ivo-campos", nome: "P. Pedro Ivo Campos", grupo: "Pontes", local: "Ponte Pedro Ivo Campos" },
+  { id: "SC-281", nome: "SC-281", grupo: "Grande Florianópolis e vizinhas", local: "Rodovia SC-281 — Grande Florianópolis" },
+  { id: "SC-407", nome: "SC-407", grupo: "Grande Florianópolis e vizinhas", local: "Rodovia SC-407 — Grande Florianópolis" },
+  { id: "SC-410", nome: "SC-410", grupo: "Grande Florianópolis e vizinhas", local: "Rodovia SC-410 — Grande Florianópolis" }
 ];
 
 /* Sentido por tipo de ordem de serviço. */
@@ -129,6 +152,9 @@ const el = {
   sinistro: $("sinistro"),
   campoSinistro: $("campo-sinistro"),
   rowLocal: $("row-local"),
+  rodovia: $("rodovia"),
+  campoLocal: $("campo-local"),
+  cardObservacao: $("card-observacao"),
   local: $("local"),
   observacao: $("observacao"),
   chips: $("chips"),
@@ -236,6 +262,20 @@ const sentidosDoTipo = () => SENTIDOS[tipoAtual().id] || null;
 const sentidoAtual = () => (sentidosDoTipo() ? el.sentido.value : "");
 
 const ehSinistro = () => tipoAtual().id === "sinistro-transito";
+
+/* Presença ostensiva: local/observação fixos, sem campos editáveis. */
+const ehFixo = () => !!tipoAtual().localObservacaoFixos;
+
+const rodoviaAtual = () =>
+  RODOVIAS.find((r) => r.id === (el.rodovia ? el.rodovia.value : "")) || RODOVIAS[5];
+
+/* Local que vai no texto: no tipo fixo, o da rodovia escolhida. */
+const localTexto = () =>
+  ehFixo() ? rodoviaAtual().local : el.local.value.trim() || localDoTipo(tipoAtual());
+
+/* Observação que vai no texto: no tipo fixo, a descrição do tipo. */
+const observacaoTexto = () =>
+  ehFixo() ? tipoAtual().obs || "" : observacaoFinal();
 
 const sinistroAtual = () => (ehSinistro() ? el.sinistro.value : "");
 
@@ -466,9 +506,33 @@ function aplicarAtalho(tipoId, sentido) {
   atualizarPrevia();
 }
 
+function preencherRodovias() {
+  if (!el.rodovia) return;
+  const grupos = [];
+  RODOVIAS.forEach((r) => {
+    let grupo = grupos.find((g) => g.nome === r.grupo);
+    if (!grupo) {
+      grupo = { nome: r.grupo, itens: [] };
+      grupos.push(grupo);
+    }
+    grupo.itens.push(r);
+  });
+  el.rodovia.innerHTML = grupos
+    .map(
+      (g) =>
+        `<optgroup label="${esc(g.nome)}">` +
+        g.itens
+          .map((r) => `<option value="${r.id}">${esc(r.nome)}</option>`)
+          .join("") +
+        `</optgroup>`
+    )
+    .join("");
+}
+
 function iniciar() {
   restaurarViatura();
   preencherTipos();
+  preencherRodovias();
 
   const a = agora();
   el.data.value = a.data;
@@ -515,6 +579,14 @@ function aplicarTipo() {
     }
   }
   el.observacao.value = t.obs || "";
+  if (el.rodovia) el.rodovia.value = t.rodovia || "SC-405";
+  if (el.campoLocal) el.campoLocal.hidden = !!t.localObservacaoFixos;
+  if (el.cardObservacao) el.cardObservacao.hidden = !!t.localObservacaoFixos;
+  if (t.localObservacaoFixos) {
+    // Formato fixo: título em negrito, sem data/hora na mensagem.
+    el.tituloNegrito.checked = true;
+    el.incluirDataHora.checked = false;
+  }
   zerarContadores();
   renderChips();
   localEditado = false;
@@ -613,10 +685,11 @@ function gerarRelatorio(ev) {
 
   const t = tipoAtual();
   const titulo = tituloTexto();
-  const local = localComKm(el.local.value.trim() || t.local, kmAtual());
+  const local = localComKm(localTexto(), kmAtual());
   const viatura = viaturaTexto();
   const sentido = sentidoAtual();
-  const observacao = observacaoFinal();
+  const observacao = observacaoTexto();
+  const presenca = ehFixo();
   const negrito = el.tituloNegrito.checked;
   const geradoEm = new Date().toLocaleString("pt-BR");
 
@@ -636,11 +709,17 @@ function gerarRelatorio(ev) {
     <div class="report-head">
       <div>
         <h2 class="report-title ${negrito ? "titulo-forte" : "titulo-leve"}">${esc(titulo)}</h2>
-        <p class="sub">${esc(t.nome)}</p>
+        ${presenca ? "" : `<p class="sub">${esc(t.nome)}</p>`}
       </div>
     </div>
 
-    <dl class="meta">
+    ${presenca
+      ? `<div class="body report-linhas">
+           <p><strong>VIATURA:</strong> ${esc(viatura)}</p>
+           ${local ? `<p><strong>LOCAL:</strong> ${esc(local)}</p>` : ""}
+           ${observacao ? `<p>${esc(observacao)}</p>` : ""}
+         </div>`
+      : `<dl class="meta">
       <div><dt>Data</dt><dd>${esc(dataBR(el.data.value)) || "—"}</dd></div>
       ${el.hora.value ? `<div><dt>Hora de início</dt><dd>${esc(el.hora.value)}</dd></div>` : ""}
       <div><dt>Viatura</dt><dd>${esc(viatura)}</dd></div>
@@ -649,7 +728,7 @@ function gerarRelatorio(ev) {
       ${sinistroAtual() ? `<div><dt>Sinistro</dt><dd>${esc(sinistroAtual())}</dd></div>` : ""}
     </dl>
 
-    ${observacao ? `<h3>Observação</h3><div class="body">${esc(observacao)}</div>` : ""}
+    ${observacao ? `<h3>Observação</h3><div class="body">${esc(observacao)}</div>` : ""}`}
 
     ${galeria}
 
@@ -671,12 +750,9 @@ function mensagemWhatsApp() {
   const t = tipoAtual();
   const titulo = tituloTexto();
   const cabecalho = el.tituloNegrito.checked ? `*${titulo}*` : titulo;
-  const local = localComKm(
-    limparMarcacao(el.local.value.trim() || localDoTipo(t)),
-    kmAtual()
-  );
+  const local = localComKm(limparMarcacao(localTexto()), kmAtual());
   const sentido = sentidoAtual();
-  const observacao = limparMarcacao(observacaoFinal());
+  const observacao = limparMarcacao(observacaoTexto());
 
   const linhas = [cabecalho];
 
@@ -700,6 +776,9 @@ function mensagemWhatsApp() {
 
   if (ehSinistro()) {
     if (observacao) linhas.push(`*${observacao}*`);
+  } else if (observacao && ehFixo()) {
+    // Presença ostensiva: só a descrição fixa, sem o rótulo "OBSERVAÇÃO:".
+    linhas.push(observacao);
   } else if (observacao) {
     linhas.push(`*OBSERVAÇÃO:* ${observacao}`);
   }
@@ -915,6 +994,16 @@ document.querySelectorAll(".atalho").forEach((btn) => {
     aplicarAtalho(btn.dataset.tipo, btn.dataset.sentido || "")
   );
 });
+
+if (el.rodovia) {
+  el.rodovia.addEventListener("change", () => {
+    localEditado = false;
+    el.local.value = rodoviaAtual().local;
+    el.km.value = "";
+    el.relatorio.hidden = true;
+    atualizarPrevia();
+  });
+}
 
 el.sentido.addEventListener("change", () => {
   aplicarKmDoSentido();
